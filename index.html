@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cue — Support Triage Copilot</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body,#root{height:100%;width:100%;}
+body{font-family:'DM Sans',system-ui,sans-serif;transition:background 0.2s,color 0.2s;}
+body.light{background:#F8F9FA;color:#1F2937;}
+body.dark{background:#0C1020;color:#E9ECF0;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#4B5260;border-radius:2px;}
+input,textarea,select,button{font-family:'DM Sans',system-ui,sans-serif;}
+button{cursor:pointer;}
+
+/* Light mode — from the uploaded design system palette */
+body.light{
+  /* Surfaces */
+  --bg:#FFFFFF;
+  --bg2:#F8F9FA;
+  --bg3:#E9ECF0;
+  --border:#CDD3DB;
+  --border2:#E9ECF0;
+  --card:#FFFFFF;
+  --input:#FFFFFF;
+  --hover:#F8F9FA;
+
+  /* Text — Neutral scale */
+  --text:#1F2937;
+  --text2:#374151;
+  --muted:#6B7A8D;
+
+  /* Topbar — deepest Primary blue */
+  --topbar:#0F2266;
+  --topbar2:#1E3A8A;
+
+  /* Primary — Blue */
+  --blue:#2563EB;
+  --blue2:#EBF5FF;
+  --blue3:#BFE0FF;
+  --blue-hover:#1D4ED8;
+
+  /* Error — Red */
+  --red:#DC2626;
+  --red2:#FFF0F0;
+  --red3:#FCA5A5;
+
+  /* Warning — Amber/Orange */
+  --amber:#F9A825;
+  --amber2:#FFFDE7;
+  --amber3:#FFF176;
+
+  /* Success — Green */
+  --green:#059669;
+  --green2:#ECFDF5;
+  --green3:#A7F3D0;
+
+  /* Secondary — Purple */
+  --purple:#7C3AED;
+  --purple2:#F5F0FF;
+  --purple3:#C4B5FD;
+}
+
+/* Dark mode — from the uploaded Dark mode scale */
+body.dark{
+  /* Surfaces — dark mode grays from palette */
+  --bg:#121729;
+  --bg2:#1A1F30;
+  --bg3:#232838;
+  --border:#2E3340;
+  --border2:#232838;
+  --card:#1A1F30;
+  --input:#232838;
+  --hover:#232838;
+
+  /* Text */
+  --text:#E9ECF0;
+  --text2:#CDD3DB;
+  --muted:#6B7A8D;
+
+  /* Topbar */
+  --topbar:#06080F;
+  --topbar2:#0C1020;
+
+  /* Primary — Blue (lighter for dark) */
+  --blue:#60A5FA;
+  --blue2:#1E3A8A;
+  --blue3:#1D4ED8;
+  --blue-hover:#93C5FD;
+
+  /* Error */
+  --red:#F87171;
+  --red2:#1F1010;
+  --red3:#7F1D1D;
+
+  /* Warning */
+  --amber:#FDD835;
+  --amber2:#1A1500;
+  --amber3:#3D2E00;
+
+  /* Success */
+  --green:#34D399;
+  --green2:#052E1C;
+  --green3:#065F46;
+
+  /* Secondary */
+  --purple:#A78BFA;
+  --purple2:#1E1030;
+  --purple3:#4C1D95;
+}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideIn{from{opacity:0;transform:translateX(12px);}to{opacity:1;transform:translateX(0);}}
+@keyframes slideUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.fade-in{animation:fadeIn 0.2s ease;}
+.slide-in{animation:slideIn 0.2s ease;}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:7px;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;transition:all 0.15s;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{opacity:0.88;}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed;}
+.btn-secondary{background:var(--bg);color:var(--text2);border:1px solid var(--border);}
+.btn-secondary:hover{background:var(--hover);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid transparent;}
+.btn-ghost:hover{background:var(--hover);}
+.btn-danger{background:var(--red2);color:var(--red);border:1px solid var(--red);}
+.btn-sm{padding:4px 10px;font-size:11px;}
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;letter-spacing:0.02em;white-space:nowrap;}
+.b-p0{background:var(--red2);color:var(--red);}
+.b-p1{background:var(--amber2);color:var(--amber);}
+.b-p2{background:var(--blue2);color:var(--blue);}
+.b-p3{background:var(--bg3);color:var(--muted);}
+.b-none{background:var(--bg3);color:var(--muted);border:1px solid var(--border);}
+.b-new{background:var(--bg3);color:var(--muted);border:1px solid var(--border);}
+.b-prioritized{background:var(--blue2);color:var(--blue);}
+.b-inprogress{background:var(--purple2);color:var(--purple);}
+.b-escalated{background:var(--red2);color:var(--red);}
+.b-resolved{background:var(--green2);color:var(--green);}
+.b-closed{background:var(--bg3);color:var(--text2);}
+.b-ai{background:var(--blue2);color:var(--blue);font-size:9px;padding:1px 5px;}
+.spinner{width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;}
+.card-hdr{padding:11px 15px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+.input{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--text);background:var(--input);outline:none;transition:border-color 0.15s;}
+.input:focus{border-color:var(--blue);}
+.input::placeholder{color:var(--muted);}
+.dropdown{position:absolute;background:var(--bg);border:1px solid var(--border);border-radius:9px;box-shadow:0 4px 20px rgba(0,0,0,0.14);z-index:500;min-width:180px;overflow:hidden;}
+.dd-item{padding:9px 13px;font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:8px;transition:background 0.1s;}
+.dd-item:hover{background:var(--hover);}
+.dd-item.active{background:var(--blue2);color:var(--blue);font-weight:600;}
+.toggle{width:36px;height:20px;border-radius:10px;background:var(--border);position:relative;cursor:pointer;transition:background 0.2s;border:none;flex-shrink:0;}
+.toggle.on{background:var(--blue);}
+.toggle-knob{width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+.toggle.on .toggle-knob{left:18px;}
+.sec-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:7px;display:flex;align-items:center;gap:5px;}
+
+/* TOPBAR */
+.topbar{height:48px;background:var(--topbar);display:flex;align-items:center;padding:0 14px;gap:8px;border-bottom:1px solid var(--topbar2);z-index:200;flex-shrink:0;position:relative;}
+.logo-icon{width:26px;height:26px;border-radius:7px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.nav-btn{padding:5px 10px;border-radius:5px;font-size:12px;font-weight:500;color:#9AA5B4;cursor:pointer;border:none;background:transparent;font-family:inherit;transition:all 0.15s;}
+.nav-btn:hover{color:#fff;}
+.nav-btn.active{background:#1E3A8A;color:#fff;}
+.gsearch{flex:1;max-width:340px;margin:0 14px;position:relative;}
+.gsearch-input{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:6px 11px 6px 30px;font-size:12px;color:#fff;outline:none;font-family:inherit;}
+.gsearch-input::placeholder{color:#6B7A99;}
+.gsearch-input:focus{background:rgba(255,255,255,0.12);}
+.gsearch-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:#6B7A99;pointer-events:none;}
+.sresults{position:absolute;top:calc(100% + 5px);left:0;right:0;background:var(--bg);border:1px solid var(--border);border-radius:9px;box-shadow:0 4px 20px rgba(0,0,0,0.14);z-index:600;overflow:hidden;max-height:300px;overflow-y:auto;}
+.sresult-item{padding:9px 13px;border-bottom:1px solid var(--border2);cursor:pointer;display:flex;gap:9px;align-items:flex-start;}
+.sresult-item:hover{background:var(--hover);}
+.sresult-item:last-child{border-bottom:none;}
+.role-chip{background:#1E3A8A;border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:4px 10px;color:#fff;font-size:11px;font-weight:500;display:flex;align-items:center;gap:5px;cursor:pointer;}
+.role-dot{width:6px;height:6px;border-radius:50%;background:#60A5FA;flex-shrink:0;}
+.icon-btn{background:transparent;border:none;padding:5px;border-radius:6px;color:#9AA5B4;display:flex;align-items:center;cursor:pointer;transition:background 0.15s;}
+.icon-btn:hover{background:#1E3A8A;color:#fff;}
+.notif-dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--red);border:2px solid var(--topbar);}
+.uav{width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+
+/* LAYOUT */
+.layout{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.body{display:flex;flex:1;overflow:hidden;position:relative;}
+.sidebar{width:48px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:4px;flex-shrink:0;}
+.sb-btn{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);border:none;background:transparent;transition:all 0.15s;}
+.sb-btn:hover{background:var(--hover);color:var(--text2);}
+.sb-btn.active{background:var(--blue2);color:var(--blue);}
+.sb-div{width:24px;height:1px;background:var(--border);margin:4px 0;}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+.sla-bar{background:var(--red2);border-bottom:1px solid var(--red);padding:7px 18px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.sla-dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1.5s infinite;flex-shrink:0;}
+
+/* LOGIN */
+.login{display:flex;height:100vh;}
+.login-l{width:45%;background:#0F2144;display:flex;flex-direction:column;padding:44px;justify-content:space-between;}
+.login-r{flex:1;display:flex;align-items:center;justify-content:center;padding:44px;background:var(--bg2);}
+.form-label{font-size:12px;font-weight:600;color:var(--text2);display:block;margin-bottom:5px;}
+
+/* COMMAND CENTER */
+.cc{padding:18px 20px;overflow-y:auto;flex:1;}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.mc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.mc.alert{border-left:3px solid var(--red);}
+.mc.warn{border-left:3px solid var(--amber);}
+.mc.ok{border-left:3px solid var(--green);}
+.qchip{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:all 0.15s;}
+.qchip:hover{border-color:var(--blue);color:var(--blue);}
+.qchip.on{background:var(--text);color:var(--bg);border-color:var(--text);}
+.cc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+
+/* AI CHAT WIDGET */
+.aicw{display:flex;flex-direction:column;height:360px;}
+.aicw-greet{padding:12px 15px;border-bottom:1px solid var(--border2);background:var(--blue2);}
+.aicw-msgs{flex:1;overflow-y:auto;padding:11px;display:flex;flex-direction:column;gap:8px;}
+.ai-bub{max-width:88%;}
+.ai-bub.u{align-self:flex-end;}
+.ai-bub.b{align-self:flex-start;}
+.ai-bub-inner{padding:8px 11px;border-radius:10px;font-size:12px;line-height:1.5;}
+.ai-bub.u .ai-bub-inner{background:var(--blue);color:#fff;border-bottom-right-radius:3px;}
+.ai-bub.b .ai-bub-inner{background:var(--bg3);color:var(--text);border-bottom-left-radius:3px;}
+.ai-chip{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:11px;color:var(--text2);cursor:pointer;text-align:left;font-family:inherit;width:100%;transition:all 0.15s;}
+.ai-chip:hover{border-color:var(--blue);color:var(--blue);}
+.aicw-input{padding:9px 11px;border-top:1px solid var(--border);display:flex;gap:6px;align-items:flex-end;}
+.aicw-ta{flex:1;border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;font-family:inherit;outline:none;color:var(--text);background:var(--input);resize:none;min-height:34px;max-height:72px;}
+.aicw-ta:focus{border-color:var(--blue);}
+.icon-act{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;flex-shrink:0;}
+.icon-act:hover{border-color:var(--blue);color:var(--blue);}
+.icon-act.rec{border-color:var(--red);color:var(--red);background:var(--red2);}
+.send-btn{width:30px;height:30px;border-radius:7px;border:none;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.improve-btn{font-size:10px;color:var(--blue);background:var(--blue2);border:none;border-radius:4px;padding:2px 7px;cursor:pointer;font-family:inherit;font-weight:600;margin-top:3px;}
+
+/* TICKETS */
+.tlist-screen{display:flex;flex:1;overflow:hidden;}
+.tpanel{width:310px;min-width:310px;border-right:1px solid var(--border);background:var(--card);display:flex;flex-direction:column;overflow:hidden;}
+.trow{padding:11px 14px;border-bottom:1px solid var(--border2);cursor:pointer;border-left:3px solid transparent;transition:all 0.1s;}
+.trow:hover{background:var(--hover);}
+.trow.sel{background:var(--blue2);border-left-color:var(--blue);}
+.tdetail{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+.tdetail-hdr{padding:13px 18px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.dbody{display:flex;flex:1;overflow:hidden;}
+.dleft{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:16px;}
+.dright{width:260px;min-width:260px;border-left:1px solid var(--border);overflow-y:auto;padding:0;display:flex;flex-direction:column;gap:0;background:var(--bg2);}
+.dright-scroll{padding:12px;display:flex;flex-direction:column;gap:10px;}
+.dright::-webkit-scrollbar{width:5px;}
+.dright::-webkit-scrollbar-track{background:var(--bg3);}
+.dright::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.dright::-webkit-scrollbar-thumb:hover{background:var(--muted);}
+
+/* AI TRIAGE BLOCK — sticky header with Approve always visible */
+.ai-block{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.ai-block-inner{max-height:320px;overflow-y:auto;}
+.ai-block-inner::-webkit-scrollbar{width:4px;}
+.ai-block-inner::-webkit-scrollbar-track{background:transparent;}
+.ai-block-inner::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.ai-hdr{padding:9px 12px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;background:var(--bg2);position:sticky;top:0;z-index:10;}
+.ai-body{padding:12px;}
+.ai-body{padding:12px;}
+.ai-field-lbl{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+.ai-reasoning{background:var(--bg2);border-radius:7px;padding:8px 10px;font-size:12px;color:var(--text2);line-height:1.6;font-style:italic;border-left:2px solid var(--blue);}
+.ai-draft{background:var(--bg2);border-radius:7px;padding:8px 10px;font-size:11px;color:var(--text2);line-height:1.6;}
+.ai-step{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start;}
+.ai-step-n{width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;margin-top:1px;}
+.flags-box{background:var(--amber2);border:1px solid var(--amber);border-radius:8px;padding:9px 11px;}
+.wk-box{background:var(--green2);border:1px solid var(--green);border-radius:8px;padding:11px 13px;}
+.eta-box{background:var(--purple2);border:1px solid var(--purple);border-radius:8px;padding:9px 13px;}
+.appr-banner{background:var(--green2);border:1px solid var(--green);border-radius:7px;padding:6px 10px;font-size:11px;color:var(--green);font-weight:600;display:flex;align-items:center;gap:5px;margin-bottom:10px;}
+.await-banner{background:var(--amber2);border:1px solid var(--amber);border-radius:8px;padding:9px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.comment-wrap{display:flex;gap:8px;}
+.cbubble{flex:1;background:var(--bg3);border-radius:8px;padding:8px 11px;}
+.assign-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;color:var(--blue);background:var(--blue2);border:1px solid var(--blue);cursor:pointer;}
+
+/* BOARD */
+.board{flex:1;overflow-x:auto;padding:14px 18px;display:flex;gap:10px;}
+.bcol{min-width:185px;flex:0 0 185px;display:flex;flex-direction:column;}
+.bcard{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 11px;cursor:pointer;margin-bottom:8px;border-left:3px solid;transition:box-shadow 0.15s;}
+.bcard:hover{box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+
+/* ANALYTICS */
+.analytics{flex:1;overflow-y:auto;padding:18px 20px;}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.chart-card.full{grid-column:1/-1;}
+.chart-wrap{height:170px;position:relative;}
+.fcast-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;}
+.fcast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+.fcast-item{background:var(--bg2);border-radius:8px;padding:11px;}
+.rb{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:14px;}
+.rrow{display:flex;gap:8px;align-items:center;padding:8px 13px;border-bottom:1px solid var(--border2);}
+.rrow:last-child{border-bottom:none;}
+.rsel{padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text);background:var(--input);outline:none;font-family:inherit;}
+.rtable{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.rth{display:grid;grid-template-columns:70px 1fr 90px 105px 95px 85px;gap:8px;padding:9px 13px;background:var(--bg2);border-bottom:1px solid var(--border);}
+.rtr{display:grid;grid-template-columns:70px 1fr 90px 105px 95px 85px;gap:8px;padding:9px 13px;border-bottom:1px solid var(--border2);cursor:pointer;transition:background 0.1s;align-items:center;}
+.rtr:hover{background:var(--hover);}
+.rtr:last-child{border-bottom:none;}
+
+/* HELP */
+.help{flex:1;overflow-y:auto;padding:18px 20px;}
+.help-grid{display:grid;grid-template-columns:210px 1fr;gap:14px;}
+.hnav-item{padding:7px 10px;border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;transition:all 0.1s;}
+.hnav-item:hover{background:var(--hover);color:var(--text);}
+.hnav-item.active{background:var(--blue2);color:var(--blue);font-weight:600;}
+.harticle{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:22px;}
+.hstep{display:flex;gap:10px;margin-bottom:12px;}
+.hstep-n{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:2px;}
+
+/* SETTINGS */
+.settings{flex:1;overflow-y:auto;padding:18px 20px;}
+.sgrid{display:grid;grid-template-columns:185px 1fr;gap:14px;}
+.snav-item{padding:7px 10px;border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;font-weight:500;transition:all 0.1s;}
+.snav-item:hover{background:var(--hover);}
+.snav-item.active{background:var(--blue2);color:var(--blue);font-weight:600;}
+.spanel{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:22px;}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2);}
+.srow:last-child{border-bottom:none;}
+.sla-cfg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;}
+.sla-cfg-card{background:var(--bg2);border-radius:8px;padding:11px;}
+.sla-cfg-input{width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;font-family:inherit;background:var(--input);color:var(--text);}
+
+/* NOTIF */
+.npanel{position:absolute;top:48px;right:46px;width:310px;background:var(--bg);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.15);z-index:500;overflow:hidden;animation:fadeIn 0.15s ease;}
+
+/* ONBOARDING */
+.ob-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;display:flex;align-items:center;justify-content:center;}
+.ob-modal{background:var(--bg);border:1px solid var(--border);border-radius:14px;width:480px;overflow:hidden;animation:slideUp 0.28s ease;}
+
+/* PRODUCT TOUR */
+.tour-overlay{position:fixed;inset:0;z-index:2000;pointer-events:none;}
+.tour-tooltip{position:absolute;width:260px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 8px 32px rgba(0,0,0,0.2);pointer-events:all;animation:fadeIn 0.2s ease;}
+
+/* STATS */
+.stat-bar-track{flex:1;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.stat-bar-fill{height:100%;border-radius:3px;background:var(--blue);}
+
+/* EMPTY */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--muted);gap:8px;}
+
+@media(max-width:768px){
+  .metrics{grid-template-columns:repeat(2,1fr);}
+  .cc-grid{grid-template-columns:1fr;}
+  .charts-grid{grid-column:1fr;}
+  .tpanel{width:100%;}
+  .tdetail{display:none;}
+  .tlist-screen.open .tpanel{display:none;}
+  .tlist-screen.open .tdetail{display:flex;}
+  .dright{width:100%;min-width:unset;border-left:none;border-top:1px solid var(--border);}
+  .dbody{flex-direction:column;}
+  .login{flex-direction:column;}
+  .login-l{width:100%;padding:24px;min-height:auto;}
+  .help-grid,.sgrid{grid-template-columns:1fr;}
+  .topbar nav{display:none;}
+  .gsearch{max-width:160px;}
+}
+</style>
+</head>
+<body class="light">
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback}=React;
+const NOW=Date.now(),MIN=60000;
+
+const PRIO={
+  P0:{label:'P0 · Critical',sla:60},P1:{label:'P1 · High',sla:240},
+  P2:{label:'P2 · Medium',sla:1440},P3:{label:'P3 · Low',sla:4320},
+};
+const PBADGE={P0:'b-p0',P1:'b-p1',P2:'b-p2',P3:'b-p3'};
+const SBADGE={'New':'b-new','Prioritized':'b-prioritized','In Progress':'b-inprogress','Escalated':'b-escalated','Resolved':'b-resolved','Closed':'b-closed'};
+const STATUSES=['New','Prioritized','In Progress','Escalated','Resolved','Closed'];
+const TEAM=[
+  {name:'Meera Joshi',role:'Support Lead',av:'MJ'},
+  {name:'Arjun Nair',role:'Support Agent',av:'AN'},
+  {name:'Priya Kapoor',role:'Support Agent',av:'PK'},
+  {name:'Dev Sharma',role:'Engineering On-Call',av:'DS'},
+  {name:'Rahul Verma',role:'Engineering On-Call',av:'RV'},
+];
+const AVC={
+  MJ:{bg:'#EBF5FF',c:'#1E3A8A'},AN:{bg:'#ECFDF5',c:'#047857'},DS:{bg:'#F5F0FF',c:'#6D28D9'},
+  RK:{bg:'#FFF0F0',c:'#991B1B'},VA:{bg:'#FFFDE7',c:'#B45309'},SR:{bg:'#E9ECF0',c:'#4A5568'},
+  PK:{bg:'#F5F0FF',c:'#6D28D9'},RV:{bg:'#ECFDF5',c:'#065F46'},MR:{bg:'#EBF5FF',c:'#1E3A8A'},
+};
+const ONBOARDING={
+  'Support Lead':{title:'Welcome, Mira 👋',sub:'You have full visibility and control across all tickets.',steps:[
+    {t:'Monitor the Command Center',d:'Your home screen shows live P0s, SLA breaches, team stats, and tickets needing attention.'},
+    {t:'Triage and approve all tickets',d:'Run AI triage, review recommendations, and click Approve before any field is committed.'},
+    {t:'Manage your team',d:'Override priorities, reassign tickets, co-sign P0/P1 closures, and configure SLAs in Settings.'},
+  ]},
+  'Support Agent':{title:'Welcome, Manish 👋',sub:'You own customer communication from first response to resolution.',steps:[
+    {t:'Work your assigned tickets',d:'Your view shows tickets assigned to you. P0 first — red timers need immediate action.'},
+    {t:'Use AI-drafted replies',d:'Once triage is approved, a draft reply is ready. Review and send — never start from scratch.'},
+    {t:'Keep the discussion thread updated',d:'Add a comment every time there is a status change. It is the source of truth.'},
+  ]},
+  'Engineering On-Call':{title:'Welcome, Dev 👋',sub:'You receive escalated tickets with a full AI-prepared brief.',steps:[
+    {t:'Review escalated tickets',d:'Your view filters to tickets assigned to Engineering. The AI handoff note gives you full context.'},
+    {t:'Post workarounds and ETAs',d:'If no fix is ready, post a workaround — it surfaces immediately as a green block for Support.'},
+    {t:'Hand back when done',d:'Mark complete to return the ticket to Support. They confirm with the customer and close.'},
+  ]},
+};
+
+const INIT_TICKETS=[
+  // T001 — already fully triaged and approved, in progress
+  {id:'T001',title:'UPI payment reconciliation stuck',reporter:'Priya Sharma',company:'Axis Bank',
+   description:'Transactions showing "pending" for 6+ hours. Affects EOD reconciliation. Multiple RMs reporting inability to close daily accounts.',
+   status:'Prioritized',priority:'P0',assignee:'Arjun Nair',channel:'Portal',createdAt:NOW-45*MIN,
+   triaged:true,approvedBy:'Meera Joshi',approvedAt:NOW-40*MIN,
+   aiSuggestions:null,
+   aiReasoning:'Multiple users across branches affected, EOD reconciliation at risk, financial data integrity issue — qualifies as P0.',
+   draftReply:'Dear Priya, we have identified the UPI reconciliation issue. Our engineering team is actively investigating and will provide updates every 30 minutes.',
+   handoffNote:'UPI transactions stuck in pending for 6+ hours at Axis Bank. Check payment gateway and reconciliation service.',
+   resolutionSteps:['Check payment gateway status dashboard for upstream errors','Review reconciliation job logs for last successful run','Trigger manual reconciliation via Admin > Payments > Force Reconcile','Escalate to payment gateway vendor with incident ID if confirmed','Verify all pending transactions cleared and notify reporter'],
+   similarTickets:['T089 — UPI timeout · Jan 14 · resolved 2h','T043 — Payment gateway lag · Dec 3 · 45min'],
+   comments:[{author:'Meera Joshi',role:'Support Lead',av:'MJ',time:NOW-40*MIN,text:'Approved triage. Assigned to Arjun. SLA clock running.'},{author:'Arjun Nair',role:'Support Agent',av:'AN',time:NOW-35*MIN,text:'Acknowledged. Reaching out to Priya with initial update.'}],
+   flags:['How many transactions are affected?','Is this limited to specific UPI types?']},
+
+  // T002 — NEW ticket, no AI run yet — perfect demo ticket for triage flow
+  {id:'T002',title:'Loan disbursement portal not loading',reporter:'Rajan Mehta',company:'HDFC',
+   description:'Blank screen after login on the loan disbursement portal. 3 RMs completely blocked. Customers waiting for disbursement approvals that cannot be processed.',
+   status:'New',priority:null,assignee:null,channel:'Email',createdAt:NOW-20*MIN,
+   triaged:false,approvedBy:null,approvedAt:null,
+   aiSuggestions:null,aiReasoning:null,draftReply:null,handoffNote:null,
+   resolutionSteps:[],similarTickets:[],comments:[],flags:[]},
+
+  // T003 — triaged and approved, in progress
+  {id:'T003',title:'MFA OTP not delivered to registered mobile',reporter:'Ananya Iyer',company:'Kotak Mahindra',
+   description:'OTP not arriving on registered mobiles. 12 users from wealth management team cannot log in to serve their clients.',
+   status:'In Progress',priority:'P1',assignee:'Arjun Nair',channel:'Phone',createdAt:NOW-90*MIN,
+   triaged:true,approvedBy:'Meera Joshi',approvedAt:NOW-85*MIN,
+   aiSuggestions:null,
+   aiReasoning:'12 users blocked from platform access, revenue impact as RMs cannot serve clients — P1 with escalation potential.',
+   draftReply:'Dear Ananya, we are aware of the OTP issue. Our team is investigating the SMS gateway. Expected resolution within 2 hours.',
+   handoffNote:'OTP delivery failure for 12 Kotak Wealth users. Check SMS gateway delivery logs post 2PM IST.',
+   resolutionSteps:['Check Twilio/SMS provider dashboard for delivery failures','Review gateway config for recent changes','Test OTP to internal number to confirm scope','Restart gateway service and verify delivery','Notify all 12 affected users once resolved'],
+   similarTickets:['T071 — OTP delays · Feb 2 · 1.5h','T055 — SMS gateway · Jan 20 · 3h'],
+   comments:[{author:'Meera Joshi',role:'Support Lead',av:'MJ',time:NOW-85*MIN,text:'Triaged P1. Arjun please update every 20 min.'},{author:'Arjun Nair',role:'Support Agent',av:'AN',time:NOW-80*MIN,text:'On it. Checking SMS gateway logs.'}],
+   flags:['Which mobile carrier are affected users on?']},
+
+  // T004 — triaged, escalated, ETA posted
+  {id:'T004',title:'Dashboard showing incorrect AUM figures',reporter:'Sunita Rao',company:'ICICI Wealth',
+   description:'AUM numbers off by ~₹2Cr. Compliance review tomorrow morning. Cannot present incorrect figures to auditors.',
+   status:'Escalated',priority:'P0',assignee:'Dev Sharma',channel:'Portal',createdAt:NOW-120*MIN,
+   triaged:true,approvedBy:'Meera Joshi',approvedAt:NOW-115*MIN,etaPosted:'2 hours',
+   aiSuggestions:null,
+   aiReasoning:'Data integrity issue with compliance audit tomorrow — hard deadline. Immediate P0 escalation to Engineering required.',
+   draftReply:'Dear Sunita, we have escalated the AUM discrepancy to engineering as critical. Update within 1 hour.',
+   handoffNote:'AUM figures ~₹2Cr off at ICICI Wealth. Compliance audit tomorrow. Check ETL pipeline and last job run timestamps.',
+   resolutionSteps:['Check ETL job logs for last night','Identify data source of discrepancy','Run reconciliation script on affected accounts','Validate corrected figures against source','Push data and notify compliance team'],
+   similarTickets:['T102 — Portfolio value mismatch · Mar 1 · 4h'],
+   comments:[{author:'Meera Joshi',role:'Support Lead',av:'MJ',time:NOW-115*MIN,text:'P0 escalated. Audit tomorrow — need ETA in 30 min.'},{author:'Dev Sharma',role:'Engineering On-Call',av:'DS',time:NOW-60*MIN,text:'Found discrepancy in ETL aggregation job. ETA: 2 hours for fix.'},{author:'Sunita Rao',role:'Reporter',av:'SR',time:NOW-45*MIN,text:'Auditors arrive at 9AM. Please hurry.'}],
+   flags:[]},
+
+  // T005 — NEW ticket, AI has RUN but not yet approved — shows the "awaiting approval" state
+  {id:'T005',title:'Export to Excel button not responding',reporter:'Deepak Nair',company:'SBI Mutual',
+   description:'The CSV export button does nothing when clicked on reports page. Minor issue — a workaround exists via manual download from the secondary export option.',
+   status:'New',priority:null,assignee:null,channel:'Portal',createdAt:NOW-10*MIN,
+   triaged:false,approvedBy:null,approvedAt:null,
+   aiSuggestions:{priority:'P3',assignee:'Support Agent',reasoning:'Single user affected with a workaround available. No financial or compliance risk. Low urgency — P3 appropriate.',flags:['Has this happened before for this user?'],draftReply:'Dear Deepak, thank you for flagging this. As a workaround, you can use the manual download option in the secondary export section. We will investigate and fix the primary export button.',handoffNote:'Export button unresponsive for SBI Mutual. Check JS console errors on the reports page. Low priority — workaround available.',resolutionSteps:['Reproduce the issue in staging environment','Check browser console for JS errors on click','Review recent frontend deployments for regression','Fix export handler and deploy','Verify fix with reporter'],similarTickets:['T067 — Export bug · Nov 12 · 1 day']},
+   aiReasoning:null,draftReply:null,handoffNote:null,
+   resolutionSteps:[],similarTickets:[],comments:[],flags:[]},
+
+  // T006 — resolved
+  {id:'T006',title:'Duplicate OTP issue — second Kotak report',reporter:'Vikram Singh',company:'Kotak Mahindra',
+   description:'Same OTP delivery failure as T003 but from a different RM on the same team. Same root cause.',
+   status:'Resolved',priority:'P1',assignee:'Arjun Nair',channel:'Phone',createdAt:NOW-95*MIN,
+   triaged:true,approvedBy:'Meera Joshi',approvedAt:NOW-90*MIN,
+   aiSuggestions:null,
+   aiReasoning:'Duplicate of T003 — same SMS gateway root cause. Resolution of T003 covers this ticket.',
+   draftReply:'Dear Vikram, this is related to the OTP issue we are actively resolving. The fix will cover your issue too.',
+   handoffNote:'Duplicate of T003. Same root cause confirmed.',
+   resolutionSteps:['Tied to T003 — SMS gateway fix covers both'],
+   similarTickets:['T003 — Active, same root cause'],
+   comments:[{author:'Arjun Nair',role:'Support Agent',av:'AN',time:NOW-70*MIN,text:'Confirmed duplicate of T003. Resolution covers both.'},{author:'Meera Joshi',role:'Support Lead',av:'MJ',time:NOW-40*MIN,text:'T003 fix deployed. Marking resolved.'}],
+   flags:[]},
+
+  // T007 — AcmeCo escalation scenario, SLA breaching
+  {id:'T007',title:'KYC verification API down — AcmeCo',reporter:'Rohan Kapoor',company:'AcmeCo',
+   description:'Full KYC onboarding blocked. 200+ customers stuck in verification queue. Customer tweeted publicly. Sales flagged ₹2.4Cr ARR churn risk.',
+   status:'Escalated',priority:'P0',assignee:'Dev Sharma',channel:'Slack',createdAt:NOW-35*MIN,
+   triaged:true,approvedBy:'Meera Joshi',approvedAt:NOW-30*MIN,slaBreaching:true,
+   workaround:'No fix for 4 hours (requires DB migration). Workaround: (1) Branch visit with original documents, or (2) Submit docs at support.acmeco.com/kyc-manual. Processing: 2-4 hours.',
+   aiSuggestions:null,
+   aiReasoning:'200+ customers blocked, public social media exposure, ₹2.4Cr ARR churn risk — multi-dimensional P0 requiring immediate Engineering escalation.',
+   draftReply:'Dear Rohan, we have identified the KYC API issue and escalated as highest priority. Updates every 30 minutes.',
+   handoffNote:'KYC API returning 500s since 14:30 IST. 200+ customers blocked. Tweet gaining traction. ₹2.4Cr churn risk flagged by Sales.',
+   resolutionSteps:['Check KYC API service health and error logs','Identify failure layer: gateway, auth service, or database','Activate workaround: redirect to manual KYC via branch or portal','Prepare customer comms with workaround steps','Implement permanent fix and validate before reopening'],
+   similarTickets:['T047 — KYC timeout · Mar 12 · 2h','T031 — API gateway outage · Feb 28 · 45min'],
+   comments:[{author:'Meera Joshi',role:'Support Lead',av:'MJ',time:NOW-30*MIN,text:'P0 escalated. Need ETA ASAP. Sales and PR looped in.'},{author:'Rohan Kapoor',role:'Reporter',av:'RK',time:NOW-25*MIN,text:'Getting calls every 5 min. Tweet has 200+ impressions.'},{author:'Vikram Anand',role:'Sales',av:'VA',time:NOW-20*MIN,text:'AcmeCo is ₹2.4Cr ARR. Threatening CEO escalation within the hour.'},{author:'Dev Sharma',role:'Engineering On-Call',av:'DS',time:NOW-10*MIN,text:'No fix for 4 hours — requires DB migration. Workaround available: manual KYC via branch or support portal.'}],
+   flags:['Affected regions confirmed?','Last successful API response timestamp?']},
+
+  // T008 — in progress
+  {id:'T008',title:'Audit log missing entries — 2hr window',reporter:'Meera Joshi',company:'FinSecure NBFC',
+   description:'Audit logs missing entries for a 2-hour window. Regulatory audit next week. Compliance team flagging as critical.',
+   status:'In Progress',priority:'P1',assignee:'Dev Sharma',channel:'Portal',createdAt:NOW-180*MIN,
+   triaged:true,approvedBy:'Meera Joshi',approvedAt:NOW-175*MIN,
+   aiSuggestions:null,
+   aiReasoning:'Missing audit logs with regulatory audit next week — direct compliance risk. P1, immediate Engineering involvement required.',
+   draftReply:'Dear Meera, we have escalated the audit log gap to engineering. Will restore or provide documentation within 4 hours.',
+   handoffNote:'2-hour audit log gap at FinSecure NBFC. Regulatory audit next week. Check log aggregation service for the affected window.',
+   resolutionSteps:['Identify exact time window and affected log types','Check log aggregation crash logs','Attempt recovery from backup log streams','If unrecoverable, prepare signed technical incident report','Implement log redundancy to prevent recurrence'],
+   similarTickets:['T088 — Log pipeline failure · Feb 15 · 6h'],
+   comments:[{author:'Meera Joshi',role:'Support Lead',av:'MJ',time:NOW-175*MIN,text:'Compliance-critical. Either restore logs or produce signed report for auditors.'},{author:'Dev Sharma',role:'Engineering On-Call',av:'DS',time:NOW-120*MIN,text:'Found issue — log aggregation crashed during deployment. Recovering from backup streams. ETA 3 hours.'}],
+   flags:[]},
+
+  // T009 — brand new ticket, no AI run — pristine demo of full triage flow
+  {id:'T009',title:'Customer portal login failure — Bajaj Finance',reporter:'Ankit Sharma',company:'Bajaj Finance',
+   description:'Multiple customers unable to log into Bajaj Finance customer portal since 8AM. Getting "Invalid credentials" error even with correct passwords. Estimated 500+ customers affected. Customer service hotline overwhelmed with calls.',
+   status:'New',priority:null,assignee:null,channel:'Email',createdAt:NOW-3*MIN,
+   triaged:false,approvedBy:null,approvedAt:null,
+   aiSuggestions:null,aiReasoning:null,draftReply:null,handoffNote:null,
+   resolutionSteps:[],similarTickets:[],comments:[],flags:[]},
+];
+
+const INIT_NOTIFS=[
+  {id:'n1',type:'critical',text:'T007 · AcmeCo KYC API down · SLA breaching in 8 min',time:NOW-5*MIN,read:false,ticketId:'T007'},
+  {id:'n2',type:'info',text:'Engineering On-Call posted workaround on T007',time:NOW-10*MIN,read:false,ticketId:'T007'},
+  {id:'n3',type:'warning',text:'T004 · AUM figures · Engineering ETA: 2 hours',time:NOW-60*MIN,read:true,ticketId:'T004'},
+  {id:'n4',type:'success',text:'T006 · Duplicate OTP issue · Resolved',time:NOW-30*MIN,read:true,ticketId:'T006'},
+];
+
+// Helpers
+function timeAgo(ts){
+  const d=Math.floor((Date.now()-ts)/1000);
+  if(d<60)return`${d}s ago`;if(d<3600)return`${Math.floor(d/60)}m ago`;
+  if(d<86400)return`${Math.floor(d/3600)}h ago`;return`${Math.floor(d/86400)}d ago`;
+}
+function slaInfo(t){
+  if(!t.priority||!['New','Prioritized','In Progress','Escalated'].includes(t.status))
+    return{label:'—',color:'var(--muted)',pct:0};
+  const slaMs=(PRIO[t.priority]?.sla||60)*MIN;
+  const elapsed=Date.now()-t.createdAt;
+  const rem=slaMs-elapsed;
+  if(rem<=0)return{label:'Breached',color:'var(--red)',pct:100};
+  const mins=Math.floor(rem/MIN),hrs=Math.floor(mins/60);
+  const label=hrs>0?`${hrs}h ${mins%60}m left`:`${mins}m left`;
+  const pct=Math.min(100,Math.round((elapsed/slaMs)*100));
+  return{label,color:pct>=80?'var(--red)':pct>=50?'var(--amber)':'var(--green)',pct};
+}
+
+// UI primitives
+function PBadge({p}){
+  if(!p)return <span className="badge b-none">Not set</span>;
+  return <span className={`badge ${PBADGE[p]||'b-p3'}`}>{PRIO[p]?.label||p}</span>;
+}
+function SBadge({s}){return <span className={`badge ${SBADGE[s]||'b-new'}`}>{s||'New'}</span>;}
+function Av({initials,size=26}){
+  const c=AVC[initials]||{bg:'var(--bg3)',c:'var(--muted)'};
+  return <div style={{width:size,height:size,minWidth:size,borderRadius:'50%',background:c.bg,color:c.c,display:'flex',alignItems:'center',justifyContent:'center',fontSize:size*0.36,fontWeight:700,flexShrink:0}}>{initials}</div>;
+}
+function Toggle({on,toggle}){
+  return <button className={`toggle ${on?'on':''}`} onClick={toggle}><div className="toggle-knob"/></button>;
+}
+
+// API helpers
+async function callClaude(messages,system,maxTokens=600,signal){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    signal,
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTokens,system,messages}),
+  });
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message);
+  return d.content?.find(b=>b.type==='text')?.text||'';
+}
+
+async function runTriageAPI(ticket,signal){
+  const text=await callClaude(
+    [{role:'user',content:`Ticket: ${ticket.title}\nCompany: ${ticket.company}\nReporter: ${ticket.reporter}\nDescription: ${ticket.description}`}],
+    `You are an AI triage assistant for Cue, a FinServ support tool. Analyse this ticket and return ONLY valid JSON (no markdown):
+{"priority":"P0"|"P1"|"P2"|"P3","assignee":"Support Agent"|"Support Lead"|"Engineering On-Call","reasoning":"2-3 sentence plain English explanation citing specific signals","flags":["question1","question2"],"draftReply":"professional customer reply","handoffNote":"technical internal brief","resolutionSteps":["step1","step2","step3","step4","step5"],"similarTickets":["ref1","ref2"]}`,
+    600,signal
+  );
+  return JSON.parse(text.replace(/```json|```/g,'').trim());
+}
+
+async function chatWithAI(messages,tickets){
+  const summary=tickets.map(t=>`${t.id}: ${t.title} | ${t.priority||'No priority'} | ${t.status} | ${t.company} | Assigned: ${t.assignee||'Unassigned'}`).join('\n');
+  return callClaude(messages,`You are an AI assistant inside Cue, a FinServ support triage tool. Live ticket data:\n${summary}\n\nAnswer concisely in under 80 words. Reference ticket IDs when relevant.`,300);
+}
+
+async function improveText(text){
+  return callClaude([{role:'user',content:`Rewrite this support message to be more professional and empathetic (keep it concise): "${text}"`}],'Return only the improved text, nothing else.',200);
+}
+
+// ── ONBOARDING ──
+function Onboarding({role,onDismiss}){
+  const [dontShow,setDontShow]=useState(false);
+  const data=ONBOARDING[role]||ONBOARDING['Support Lead'];
+  return(
+    <div className="ob-overlay">
+      <div className="ob-modal">
+        <div style={{background:'#1D4ED8',padding:'22px 26px'}}>
+          <div style={{fontSize:10,fontWeight:700,color:'rgba(255,255,255,0.6)',textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:5}}>Welcome to Cue</div>
+          <div style={{fontSize:19,fontWeight:700,color:'#fff',letterSpacing:'-0.02em',marginBottom:4}}>{data.title}</div>
+          <div style={{fontSize:13,color:'rgba(255,255,255,0.7)'}}>{data.sub}</div>
+        </div>
+        <div style={{padding:'18px 24px'}}>
+          <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:12}}>What you can do</div>
+          {data.steps.map((s,i)=>(
+            <div key={i} style={{display:'flex',gap:11,paddingBottom:12}}>
+              <div style={{width:26,height:26,borderRadius:'50%',background:'var(--blue2)',color:'var(--blue)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,flexShrink:0}}>{i+1}</div>
+              <div><div style={{fontSize:13,fontWeight:600,color:'var(--text)',marginBottom:2}}>{s.t}</div><div style={{fontSize:12,color:'var(--muted)',lineHeight:1.5}}>{s.d}</div></div>
+            </div>
+          ))}
+        </div>
+        <div style={{padding:'14px 24px',borderTop:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <label style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:'var(--muted)',cursor:'pointer'}}>
+            <input type="checkbox" checked={dontShow} onChange={e=>setDontShow(e.target.checked)} style={{accentColor:'var(--blue)'}}/>
+            Don't show again
+          </label>
+          <button className="btn btn-primary" onClick={()=>onDismiss(dontShow)}>Get started →</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── PRODUCT TOUR ──
+const TOUR=[
+  {target:'t-search',title:'Global search',desc:'Search tickets by title, ID, company, reporter, or comment text.',pos:'bottom'},
+  {target:'t-sb-cc',title:'Command Center',desc:'Your home base — live metrics, SLA alerts, team activity, and AI Chat.',pos:'right'},
+  {target:'t-sb-tickets',title:'Tickets',desc:'Full ticket list and board. Open any ticket to see AI triage and resolution steps.',pos:'right'},
+  {target:'t-sb-analytics',title:'Analytics',desc:'Charts, AI forecast for next 7 days, and a rule-based query builder.',pos:'right'},
+  {target:'t-sb-help',title:'Help',desc:'Ask any question in plain English — AI generates a detailed answer.',pos:'right'},
+  {target:'t-sb-settings',title:'Settings',desc:'SLA config, team management, AI settings, integrations, audit log.',pos:'right'},
+  {target:'t-role',title:'Role switcher',desc:'See Cue from each persona — Support Lead, Support Agent, or Engineering On-Call.',pos:'bottom'},
+  {target:'t-theme',title:'Dark mode',desc:'Toggle light and dark theme anytime.',pos:'bottom'},
+];
+
+function ProductTour({onEnd}){
+  const [step,setStep]=useState(0);
+  const [box,setBox]=useState(null);
+  const cur=TOUR[step];
+
+  useEffect(()=>{
+    const el=document.getElementById(cur.target);
+    if(el){const r=el.getBoundingClientRect();setBox(r);}
+    else setBox(null);
+  },[step]);
+
+  function next(){step<TOUR.length-1?setStep(s=>s+1):onEnd();}
+  function prev(){if(step>0)setStep(s=>s-1);}
+
+  const tip=()=>{
+    if(!box)return{top:100,left:100};
+    const p=12,w=260;
+    if(cur.pos==='bottom')return{top:box.top+box.height+p,left:Math.max(8,Math.min(box.left+box.width/2-w/2,window.innerWidth-w-8))};
+    if(cur.pos==='right')return{top:Math.max(8,box.top+box.height/2-70),left:box.left+box.width+p};
+    return{top:box.top-140,left:box.left};
+  };
+
+  return(
+    <div className="tour-overlay">
+      <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.5)',pointerEvents:'all'}} onClick={onEnd}/>
+      {box&&<div style={{position:'absolute',top:box.top-4,left:box.left-4,width:box.width+8,height:box.height+8,border:'2px solid var(--blue)',borderRadius:8,pointerEvents:'none',boxShadow:'0 0 0 4px rgba(27,79,216,0.15)',zIndex:2001}}/>}
+      <div className="tour-tooltip" style={tip()}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+          <span style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em'}}>{step+1} / {TOUR.length}</span>
+          <button style={{background:'none',border:'none',color:'var(--muted)',cursor:'pointer',fontSize:14}} onClick={onEnd}>✕</button>
+        </div>
+        <div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:5}}>{cur.title}</div>
+        <div style={{fontSize:12,color:'var(--text2)',lineHeight:1.6,marginBottom:14}}>{cur.desc}</div>
+        <div style={{display:'flex',gap:7,alignItems:'center'}}>
+          {step>0&&<button className="btn btn-secondary btn-sm" onClick={prev}>← Back</button>}
+          <button className="btn btn-primary btn-sm" style={{marginLeft:'auto'}} onClick={next}>{step===TOUR.length-1?'Finish':'Next →'}</button>
+        </div>
+        <div style={{display:'flex',gap:4,justifyContent:'center',marginTop:11}}>
+          {TOUR.map((_,i)=><div key={i} style={{width:i===step?16:6,height:6,borderRadius:3,background:i===step?'var(--blue)':'var(--border)',transition:'all 0.2s'}}/>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── LOGIN ──
+function Login({onLogin}){
+  const [email,setEmail]=useState('mira.joseph@cue.io');
+  const [pw,setPw]=useState('password');
+  const [loading,setLoading]=useState(false);
+  function submit(e){e.preventDefault();setLoading(true);setTimeout(()=>{setLoading(false);onLogin();},1100);}
+  return(
+    <div className="login">
+      <div className="login-l" style={{background:'#0F2266'}}>
+        <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:44}}>
+          <div className="logo-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="white" strokeWidth="1.6"/><path d="M7 4.5v2.5l2 1.2" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg></div>
+          <span style={{color:'#fff',fontWeight:700,fontSize:18,letterSpacing:'-0.02em'}}>Cue</span>
+        </div>
+        <div style={{flex:1,display:'flex',flexDirection:'column',justifyContent:'center'}}>
+          <div style={{fontSize:28,fontWeight:700,color:'#fff',lineHeight:1.2,marginBottom:12,letterSpacing:'-0.03em'}}>Triage faster.<br/>Resolve smarter.</div>
+          <div style={{fontSize:13,color:'#6B7A99',lineHeight:1.7,marginBottom:32}}>AI-powered support triage for high-stakes FinServ operations.</div>
+          {['Real-time AI triage with human approval','Role-aware workflows for every team member','SLA monitoring with breach prediction','Conversational AI assistant built in'].map((f,i)=>(
+            <div key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:13,color:'#8899BB',marginBottom:9}}>
+              <div style={{width:5,height:5,borderRadius:'50%',background:'var(--blue)',flexShrink:0}}/>{f}
+            </div>
+          ))}
+        </div>
+        <div style={{fontSize:11,color:'#3D5070'}}>© 2026 Cue Technologies</div>
+      </div>
+      <div className="login-r">
+        <div style={{width:'100%',maxWidth:370}} className="fade-in">
+          <div style={{fontSize:21,fontWeight:700,color:'var(--text)',marginBottom:4,letterSpacing:'-0.02em'}}>Welcome back</div>
+          <div style={{fontSize:13,color:'var(--muted)',marginBottom:22}}>Sign in to your Cue workspace</div>
+          <form onSubmit={submit}>
+            <div style={{marginBottom:13}}>
+              <label className="form-label">Work email</label>
+              <input className="input" type="email" value={email} onChange={e=>setEmail(e.target.value)} required/>
+            </div>
+            <div style={{marginBottom:14}}>
+              <label className="form-label">Password</label>
+              <input className="input" type="password" value={pw} onChange={e=>setPw(e.target.value)} required/>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
+              <label style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:'var(--muted)',cursor:'pointer'}}><input type="checkbox" defaultChecked style={{accentColor:'var(--blue)'}}/>Remember me</label>
+              <span style={{fontSize:12,color:'var(--blue)',cursor:'pointer'}}>Forgot password?</span>
+            </div>
+            <button type="submit" className="btn btn-primary" style={{width:'100%',justifyContent:'center',padding:'10px',fontSize:13}} disabled={loading}>
+              {loading?<><div className="spinner" style={{borderTopColor:'#fff'}}/>Signing in...</>:'Sign in'}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── TOPBAR ──
+function Topbar({screen,setScreen,role,setRole,notifs,setNotifs,showNotifs,setShowNotifs,onNotifClick,dark,setDark,tickets,setSelectedId}){
+  const [showRole,setShowRole]=useState(false);
+  const [q,setQ]=useState('');
+  const [showQ,setShowQ]=useState(false);
+  const roleRef=useRef(null);
+  const notifRef=useRef(null);
+  const qRef=useRef(null);
+
+  useEffect(()=>{
+    function h(e){
+      if(roleRef.current&&!roleRef.current.contains(e.target))setShowRole(false);
+      if(notifRef.current&&!notifRef.current.contains(e.target))setShowNotifs(false);
+      if(qRef.current&&!qRef.current.contains(e.target))setShowQ(false);
+    }
+    document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);
+  },[]);
+
+  const results=q.length>1?tickets.filter(t=>
+    [t.title,t.id,t.company,t.reporter,...t.comments.map(c=>c.text)].some(s=>(s||'').toLowerCase().includes(q.toLowerCase()))
+  ).slice(0,6):[];
+
+  const unread=notifs.filter(n=>!n.read).length;
+  const ni={critical:'🔴',warning:'🟡',success:'🟢',info:'🔵'};
+
+  return(
+    <div className="topbar">
+      <div style={{display:'flex',alignItems:'center',gap:7,flexShrink:0,cursor:'pointer'}} onClick={()=>setScreen('command-center')}>
+        <div className="logo-icon"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="white" strokeWidth="1.5"/><path d="M6 3.5v2.5l2 1.2" stroke="white" strokeWidth="1.5" strokeLinecap="round"/></svg></div>
+        <span style={{color:'#fff',fontWeight:700,fontSize:14,letterSpacing:'-0.02em'}}>Cue</span>
+      </div>
+      <nav style={{display:'flex',gap:2,marginLeft:14}}>
+        {['command-center','tickets','analytics','help','settings'].map(s=>(
+          <button key={s} className={`nav-btn ${screen===s?'active':''}`} onClick={()=>setScreen(s)}>
+            {s==='command-center'?'Command Center':s.charAt(0).toUpperCase()+s.slice(1)}
+          </button>
+        ))}
+      </nav>
+      <div className="gsearch" ref={qRef} id="t-search">
+        <svg className="gsearch-icon" width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="5.5" cy="5.5" r="4" stroke="currentColor" strokeWidth="1.3"/><path d="M9 9l2.5 2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+        <input className="gsearch-input" placeholder="Search tickets..." value={q} onChange={e=>{setQ(e.target.value);setShowQ(true);}} onFocus={()=>setShowQ(true)}/>
+        {showQ&&results.length>0&&(
+          <div className="sresults">
+            {results.map(t=>(
+              <div key={t.id} className="sresult-item" onClick={()=>{setSelectedId(t.id);setScreen('tickets');setQ('');setShowQ(false);}}>
+                <PBadge p={t.priority}/>
+                <div>
+                  <div style={{fontSize:12,fontWeight:600,color:'var(--text)',marginBottom:2}}>{t.title}</div>
+                  <div style={{fontSize:11,color:'var(--muted)'}}>{t.id} · {t.company} · {t.status}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {showQ&&q.length>1&&results.length===0&&(
+          <div className="sresults"><div style={{padding:14,textAlign:'center',fontSize:12,color:'var(--muted)'}}>No tickets found</div></div>
+        )}
+      </div>
+      <div style={{flex:1}}/>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <button id="t-theme" className="icon-btn" onClick={()=>{const nd=!dark;setDark(nd);document.body.className=nd?'dark':'light';}}>
+          {dark
+            ?<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M3.05 3.05l1.06 1.06M9.89 9.89l1.06 1.06M3.05 10.95l1.06-1.06M9.89 4.11l1.06-1.06" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+            :<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M12 7.5A5.5 5.5 0 016.5 2c-3.04 0-5.5 2.46-5.5 5.5S3.46 13 6.5 13A5.5 5.5 0 0012 7.5z" stroke="currentColor" strokeWidth="1.3"/></svg>}
+        </button>
+        <div ref={roleRef} style={{position:'relative'}}>
+          <div className="role-chip" id="t-role" onClick={()=>setShowRole(!showRole)}>
+            <div className="role-dot"/>{role}<span style={{color:'#4A5980',fontSize:9}}>▾</span>
+          </div>
+          {showRole&&(
+            <div className="dropdown" style={{top:'calc(100% + 6px)',right:0}}>
+              {['Support Lead','Support Agent','Engineering On-Call'].map(r=>(
+                <div key={r} className={`dd-item ${role===r?'active':''}`} onClick={()=>{setRole(r);setShowRole(false);}}>
+                  <div style={{width:6,height:6,borderRadius:'50%',background:role===r?'var(--blue)':'var(--border)'}}/>
+                  <div>
+                    <div style={{fontSize:12,fontWeight:600}}>{r}</div>
+                    <div style={{fontSize:10,color:'var(--muted)'}}>{r==='Support Lead'?'Full access':r==='Support Agent'?'Own tickets':'Escalated tickets'}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div ref={notifRef} style={{position:'relative'}}>
+          <button className="icon-btn" style={{position:'relative'}} onClick={()=>setShowNotifs(!showNotifs)}>
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 2A4 4 0 0111.5 6v3l1.5 2H2l1.5-2V6A4 4 0 017.5 2z" stroke="currentColor" strokeWidth="1.3"/><path d="M6 13a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.3"/></svg>
+            {unread>0&&<div className="notif-dot"/>}
+          </button>
+          {showNotifs&&(
+            <div className="npanel">
+              <div style={{padding:'11px 13px',borderBottom:'1px solid var(--border)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <span style={{fontSize:13,fontWeight:700,color:'var(--text)'}}>Notifications</span>
+                <button style={{fontSize:11,color:'var(--blue)',background:'none',border:'none',cursor:'pointer',fontFamily:'inherit'}} onClick={()=>setNotifs(p=>p.map(n=>({...n,read:true})))}>Mark all read</button>
+              </div>
+              {notifs.map(n=>(
+                <div key={n.id} onClick={()=>onNotifClick(n)} style={{padding:'9px 13px',borderBottom:'1px solid var(--border2)',background:n.read?'transparent':'var(--blue2)',cursor:'pointer',display:'flex',gap:9,alignItems:'flex-start'}}>
+                  <span style={{fontSize:13,marginTop:1}}>{ni[n.type]}</span>
+                  <div><div style={{fontSize:12,color:'var(--text)',lineHeight:1.4}}>{n.text}</div><div style={{fontSize:10,color:'var(--muted)',marginTop:2}}>{timeAgo(n.time)}</div></div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="uav">MJ</div>
+      </div>
+    </div>
+  );
+}
+
+// ── SIDEBAR ──
+function Sidebar({screen,setScreen}){
+  const items=[
+    {id:'command-center',tid:'t-sb-cc',icon:<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="1.5" y="1.5" width="5" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><rect x="8.5" y="1.5" width="5" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><rect x="1.5" y="8.5" width="5" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><rect x="8.5" y="8.5" width="5" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.3"/></svg>},
+    {id:'tickets',tid:'t-sb-tickets',icon:<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 4h11M2 7.5h11M2 11h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>},
+    {id:'analytics',tid:'t-sb-analytics',icon:<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 11l3.5-4 3 3 4.5-6.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>},
+    {id:'div'},
+    {id:'help',tid:'t-sb-help',icon:<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="5.5" stroke="currentColor" strokeWidth="1.3"/><path d="M7.5 11v.5M6 6.2a1.5 1.5 0 013 0c0 1-1.5 1.5-1.5 2.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>},
+    {id:'settings',tid:'t-sb-settings',icon:<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="2.2" stroke="currentColor" strokeWidth="1.3"/><path d="M7.5 1.5v1.2M7.5 12.3v1.2M13.5 7.5h-1.2M2.7 7.5H1.5M11.7 3.3l-.85.85M4.15 10.85l-.85.85M11.7 11.7l-.85-.85M4.15 4.15l-.85-.85" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>},
+  ];
+  return(
+    <div className="sidebar">
+      {items.map((item,i)=>item.id==='div'?<div key={i} className="sb-div"/>:(
+        <button key={item.id} id={item.tid} className={`sb-btn ${screen===item.id?'active':''}`} onClick={()=>setScreen(item.id)} title={item.id}>{item.icon}</button>
+      ))}
+    </div>
+  );
+}
+
+// ── AI CHAT WIDGET ──
+function AIChatWidget({username,tickets}){
+  const [msgs,setMsgs]=useState([]);
+  const [inp,setInp]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [rec,setRec]=useState(false);
+  const [improving,setImproving]=useState(false);
+  const bottomRef=useRef(null);
+  const recRef=useRef(null);
+  const suggestions=['Summarise the AcmeCo situation','Which tickets are at SLA risk?','Show all P0s and their status','What should I prioritise right now?'];
+
+  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth'});},[msgs]);
+
+  async function sendMsg(text){
+    const t=(text||inp).trim();
+    if(!t||loading)return;
+    const newMsg={role:'user',text:t};
+    setMsgs(p=>[...p,newMsg]);
+    setInp('');
+    setLoading(true);
+    try{
+      const summary=tickets.map(tk=>`${tk.id}: ${tk.title} | ${tk.priority||'No priority'} | ${tk.status} | ${tk.company} | Assigned: ${tk.assignee||'Unassigned'}`).join('\n');
+      const history=[...msgs,newMsg].map(m=>({role:m.role==='bot'?'assistant':'user',content:m.text}));
+      const reply=await callClaude(history,`You are an AI assistant inside Cue, a FinServ support triage tool. Live ticket data:\n${summary}\n\nAnswer concisely in under 80 words. Reference ticket IDs when relevant.`,300);
+      setMsgs(p=>[...p,{role:'bot',text:reply}]);
+    }catch(err){
+      setMsgs(p=>[...p,{role:'bot',text:`Error: ${err.message}. Check your network connection.`}]);
+    }
+    setLoading(false);
+  }
+
+  function startRec(){
+    if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){alert('Speech recognition requires Chrome.');return;}
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const r=new SR();r.lang='en-IN';r.onresult=e=>setInp(e.results[0][0].transcript);r.onend=()=>setRec(false);
+    r.start();recRef.current=r;setRec(true);
+  }
+
+  async function handleImprove(){
+    if(!inp.trim())return;
+    setImproving(true);
+    try{const imp=await improveText(inp);setInp(imp);}catch{}
+    setImproving(false);
+  }
+
+  return(
+    <div className="aicw">
+      <div className="aicw-greet">
+        <div style={{fontSize:13,fontWeight:700,color:'var(--blue)'}}>Hey {username}! 👋</div>
+        <div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>Ask me anything about your tickets.</div>
+      </div>
+      <div className="aicw-msgs">
+        {msgs.length===0&&(
+          <div style={{display:'flex',flexDirection:'column',gap:5}}>
+            <div style={{fontSize:11,color:'var(--muted)',marginBottom:2}}>Suggested:</div>
+            {suggestions.map(s=><button key={s} className="ai-chip" onClick={()=>sendMsg(s)}>{s}</button>)}
+          </div>
+        )}
+        {msgs.map((m,i)=>(
+          <div key={i} className={`ai-bub ${m.role==='user'?'u':'b'}`}>
+            <div className="ai-bub-inner">{m.text}</div>
+          </div>
+        ))}
+        {loading&&<div className="ai-bub b"><div className="ai-bub-inner" style={{display:'flex',gap:6,alignItems:'center'}}><div className="spinner"/>Thinking...</div></div>}
+        <div ref={bottomRef}/>
+      </div>
+      <div className="aicw-input">
+        <div style={{flex:1,display:'flex',flexDirection:'column',gap:3}}>
+          <textarea className="aicw-ta" value={inp} onChange={e=>setInp(e.target.value)} placeholder="Ask anything..." rows={1} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),sendMsg())}/>
+          {inp.trim()&&<button className="improve-btn" onClick={handleImprove} disabled={improving}>{improving?'Improving...':'✨ Improve'}</button>}
+        </div>
+        <button className={`icon-act ${rec?'rec':''}`} onClick={rec?(()=>{recRef.current?.stop();setRec(false);}):startRec} title="Voice input">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="4" y="1" width="5" height="7" rx="2.5" stroke="currentColor" strokeWidth="1.2"/><path d="M2 7a4.5 4.5 0 009 0M6.5 11.5v1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+        </button>
+        <button className="icon-act" title="Attach">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M11 6.5L6 11.5a3.5 3.5 0 01-5-5l5.5-5.5a2 2 0 013 3L4 9.5a.5.5 0 01-1-1L8.5 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+        </button>
+        <button className="send-btn" onClick={()=>sendMsg()}>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 10V2M2 6l4-4 4 4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── LIVE STATS ──
+function LiveStats({tickets,role}){
+  const isLead=role==='Support Lead';
+  const teamStats=TEAM.filter(m=>m.role!=='Support Lead').map(m=>({
+    ...m,
+    assigned:tickets.filter(t=>t.assignee===m.name).length,
+    resolved:tickets.filter(t=>t.assignee===m.name&&['Resolved','Closed'].includes(t.status)).length,
+  })).sort((a,b)=>b.assigned-a.assigned);
+  const max=Math.max(...teamStats.map(m=>m.assigned),1);
+  const myName=role==='Engineering On-Call'?'Dev Sharma':'Arjun Nair';
+  const myAssigned=tickets.filter(t=>t.assignee===myName).length;
+  const myResolved=tickets.filter(t=>t.assignee===myName&&['Resolved','Closed'].includes(t.status)).length;
+
+  return(
+    <div style={{padding:'11px 14px'}}>
+      {isLead?(
+        <>
+          <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:9}}>Team contribution</div>
+          {teamStats.map((m,i)=>(
+            <div key={m.name} style={{display:'flex',alignItems:'center',gap:8,padding:'6px 0',borderBottom:'1px solid var(--border2)'}}>
+              <div style={{fontSize:10,color:'var(--muted)',minWidth:14,fontWeight:700}}>{i+1}</div>
+              <Av initials={m.av} size={22}/>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:11,fontWeight:600,color:'var(--text)',marginBottom:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{m.name}</div>
+                <div className="stat-bar-track"><div className="stat-bar-fill" style={{width:`${(m.assigned/max)*100}%`}}/></div>
+              </div>
+              <div style={{fontSize:11,color:'var(--muted)',minWidth:28,textAlign:'right'}}>{m.assigned}{m.resolved>0&&<span style={{color:'var(--green)'}}> ✓{m.resolved}</span>}</div>
+            </div>
+          ))}
+          <div style={{marginTop:10,display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+            {[{l:'Total assigned',v:tickets.filter(t=>t.assignee).length,c:'var(--text)'},{l:'Resolved today',v:tickets.filter(t=>['Resolved','Closed'].includes(t.status)).length,c:'var(--green)'}].map(s=>(
+              <div key={s.l} style={{background:'var(--bg2)',borderRadius:7,padding:'8px 10px'}}>
+                <div style={{fontSize:10,color:'var(--muted)',marginBottom:3}}>{s.l}</div>
+                <div style={{fontSize:18,fontWeight:700,color:s.c}}>{s.v}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      ):(
+        <>
+          <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:9}}>My stats today</div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+            {[{l:'Assigned',v:myAssigned,c:'var(--text)'},{l:'Resolved',v:myResolved,c:'var(--green)'},{l:'In Progress',v:tickets.filter(t=>t.assignee===myName&&t.status==='In Progress').length,c:'var(--purple)'},{l:'Escalated',v:tickets.filter(t=>t.assignee===myName&&t.status==='Escalated').length,c:'var(--red)'}].map(s=>(
+              <div key={s.l} style={{background:'var(--bg2)',borderRadius:7,padding:'8px 10px'}}>
+                <div style={{fontSize:10,color:'var(--muted)',marginBottom:3}}>{s.l}</div>
+                <div style={{fontSize:18,fontWeight:700,color:s.c}}>{s.v}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── COMMAND CENTER ──
+function CommandCenter({tickets,setSelectedTicket,setScreen,role}){
+  const [activeF,setActiveF]=useState('all');
+  const slaT=tickets.find(t=>t.slaBreaching);
+  const names={'Support Lead':'Mira','Support Agent':'Manish','Engineering On-Call':'Dev'};
+  const username=names[role]||'Mira';
+  const scrollRef=useRef(null);
+
+  useEffect(()=>{
+    if(scrollRef.current)scrollRef.current.scrollTop=0;
+  },[]);
+
+  const filtered=tickets.filter(t=>{
+    if(activeF==='p0')return t.priority==='P0';
+    if(activeF==='sla')return t.slaBreaching;
+    if(activeF==='triage')return !t.triaged;
+    if(activeF==='escalated')return t.status==='Escalated';
+    if(activeF==='mine')return t.assignee==='Arjun Nair';
+    return true;
+  }).slice(0,5);
+
+  const activity=[
+    {av:'DS',bg:'#EEEDFE',c:'#3C3489',text:'Dev Sharma posted workaround on T007 — KYC API',time:NOW-10*MIN,r:'Engineering'},
+    {av:'VA',bg:'#FEF3E2',c:'#633806',text:'Vikram Anand flagged churn risk on T007 · ₹2.4Cr',time:NOW-20*MIN,r:'Sales'},
+    {av:'MJ',bg:'#EBF1FF',c:'#0C447C',text:'Meera Joshi approved triage on T001 · P0 · Arjun',time:NOW-40*MIN,r:'Support Lead'},
+    {av:'AN',bg:'#EAF3DE',c:'#27500A',text:'Arjun Nair resolved T006 · Duplicate OTP issue',time:NOW-60*MIN,r:'Support Agent'},
+  ];
+
+  const p0=tickets.filter(t=>t.priority==='P0'&&!['Resolved','Closed'].includes(t.status)).length;
+  const awaitTriage=tickets.filter(t=>!t.triaged).length;
+  const escalated=tickets.filter(t=>t.status==='Escalated').length;
+  const resolved=tickets.filter(t=>['Resolved','Closed'].includes(t.status)).length;
+
+  return(
+    <div className="cc" ref={scrollRef}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
+        <div>
+          <div style={{fontSize:22,fontWeight:700,color:'var(--text)',letterSpacing:'-0.03em'}}>Hi {username} 👋</div>
+          <div style={{fontSize:12,color:'var(--muted)',marginTop:3}}>Here's what needs your attention today.</div>
+        </div>
+        <select className="input" style={{width:'auto',fontSize:12,padding:'5px 9px'}}>
+          {['Last 7 days','Last 30 days','Last 90 days','Last 12 months'].map(o=><option key={o}>{o}</option>)}
+        </select>
+      </div>
+
+      {slaT&&(
+        <div className="sla-bar" style={{borderRadius:8,marginBottom:14}}>
+          <div className="sla-dot"/>
+          <span style={{fontSize:12,color:'var(--red)',fontWeight:600}}>SLA breach imminent — {slaT.id} · {slaT.title}</span>
+          <span style={{fontSize:11,color:'var(--red)',marginLeft:'auto',cursor:'pointer',textDecoration:'underline'}} onClick={()=>{setSelectedTicket(slaT.id);setScreen('tickets');}}>View →</span>
+        </div>
+      )}
+
+      <div className="metrics">
+        <div className="mc alert"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:5}}>Active P0s</div><div style={{fontSize:22,fontWeight:700,color:'var(--red)'}}>{p0}</div><div style={{fontSize:10,color:'var(--muted)',marginTop:3}}>+1 since yesterday</div></div>
+        <div className="mc warn"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:5}}>SLA Breaching</div><div style={{fontSize:22,fontWeight:700,color:'var(--amber)'}}>{tickets.filter(t=>t.slaBreaching).length}</div><div style={{fontSize:10,color:'var(--muted)',marginTop:3}}>T007 · 8 min left</div></div>
+        <div className="mc"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:5}}>Awaiting Triage</div><div style={{fontSize:22,fontWeight:700,color:'var(--text)'}}>{awaitTriage}</div><div style={{fontSize:10,color:'var(--muted)',marginTop:3}}>{tickets.filter(t=>!t.triaged).map(t=>t.id).join(', ')}</div></div>
+        <div className="mc"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:5}}>Escalated</div><div style={{fontSize:22,fontWeight:700,color:'var(--text)'}}>{escalated}</div><div style={{fontSize:10,color:'var(--muted)',marginTop:3}}>Eng On-Call assigned</div></div>
+        <div className="mc ok"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:5}}>Resolved Today</div><div style={{fontSize:22,fontWeight:700,color:'var(--green)'}}>{resolved}</div><div style={{fontSize:10,color:'var(--muted)',marginTop:3}}>Avg 1.8h resolution</div></div>
+      </div>
+
+      <div style={{display:'flex',gap:6,marginBottom:14,flexWrap:'wrap'}}>
+        {[{id:'all',l:'All tickets'},{id:'p0',l:'P0 Critical'},{id:'sla',l:'SLA Breaching'},{id:'triage',l:'Awaiting Triage'},{id:'escalated',l:'Escalated'},{id:'mine',l:'My tickets'}].map(f=>(
+          <div key={f.id} className={`qchip ${activeF===f.id?'on':''}`} onClick={()=>setActiveF(f.id)}>{f.l}</div>
+        ))}
+      </div>
+
+      <div className="cc-grid">
+        <div className="card">
+          <div className="card-hdr">
+            <span className="card-title">Needs your attention</span>
+            <span style={{fontSize:11,color:'var(--blue)',cursor:'pointer'}} onClick={()=>setScreen('tickets')}>View all →</span>
+          </div>
+          {filtered.length===0?(
+            <div className="empty"><div style={{fontSize:22}}>✓</div><div style={{fontSize:13}}>No tickets today!</div><div style={{fontSize:11,color:'var(--blue)',cursor:'pointer'}} onClick={()=>setActiveF('all')}>Clear filters</div></div>
+          ):filtered.map(t=>{
+            const sla=slaInfo(t);
+            return(
+              <div key={t.id} style={{padding:'11px 15px',borderBottom:'1px solid var(--border2)',display:'flex',alignItems:'center',gap:10,cursor:'pointer',background:t.slaBreaching?'var(--red2)':'transparent',transition:'background 0.1s'}} onClick={()=>{setSelectedTicket(t.id);setScreen('tickets');}}>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:12,fontWeight:600,color:'var(--text)',marginBottom:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.title}</div>
+                  <div style={{fontSize:11,color:'var(--muted)'}}>{t.id} · {t.company} · {t.status}</div>
+                </div>
+                <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:3,flexShrink:0}}>
+                  <PBadge p={t.priority}/>
+                  {!t.triaged?<span className="badge" style={{background:'var(--amber2)',color:'var(--amber)'}}>Needs triage</span>
+                    :t.slaBreaching?<span style={{fontSize:10,fontWeight:700,color:'var(--red)'}}>SLA: 8 min</span>
+                    :<span style={{fontSize:10,color:sla.color,fontWeight:500}}>{sla.label}</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="card" style={{overflow:'hidden'}}>
+          <div className="card-hdr">
+            <span className="card-title">AI Chat Center</span>
+            <span className="badge b-ai">AI</span>
+          </div>
+          <AIChatWidget username={username} tickets={tickets}/>
+        </div>
+      </div>
+
+      <div style={{display:'grid',gridTemplateColumns:'1fr 270px',gap:14}}>
+        <div className="card">
+          <div className="card-hdr">
+            <span className="card-title">Live activity</span>
+            <span style={{fontSize:11,color:'var(--blue)',cursor:'pointer'}}>View all</span>
+          </div>
+          {activity.map((a,i)=>(
+            <div key={i} style={{padding:'9px 13px',borderBottom:'1px solid var(--border2)',display:'flex',gap:8,alignItems:'flex-start'}}>
+              <div style={{width:22,height:22,borderRadius:'50%',background:a.bg,color:a.c,display:'flex',alignItems:'center',justifyContent:'center',fontSize:8,fontWeight:700,flexShrink:0,marginTop:2}}>{a.av}</div>
+              <div>
+                <div style={{fontSize:11,color:'var(--text)',lineHeight:1.5}}>{a.text}</div>
+                <div style={{fontSize:10,color:'var(--muted)',marginTop:1}}>{timeAgo(a.time)} · {a.r}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+          <div className="card">
+            <div className="card-hdr"><span className="card-title">{role==='Support Lead'?'Team stats':'My stats'}</span></div>
+            <LiveStats tickets={tickets} role={role}/>
+          </div>
+          <div className="card">
+            <div className="card-hdr"><span className="card-title">SLA health</span></div>
+            <div style={{padding:'10px 13px',display:'flex',flexDirection:'column',gap:9}}>
+              {[['P0',3,85,'#DC2626'],['P1',2,40,'#F9A825'],['P2',1,15,'#2563EB'],['P3',1,5,'#6B7A8D']].map(([p,count,pct,color])=>(
+                <div key={p}>
+                  <div style={{display:'flex',justifyContent:'space-between',marginBottom:3}}>
+                    <span style={{fontSize:11,fontWeight:700,color}}>{p}</span>
+                    <span style={{fontSize:10,color:'var(--muted)'}}>{count} · {pct}%</span>
+                  </div>
+                  <div style={{height:4,background:'var(--bg3)',borderRadius:2,overflow:'hidden'}}>
+                    <div style={{height:'100%',width:`${pct}%`,background:color,borderRadius:2}}/>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── IMPROVEABLE TEXTAREA ──
+function ImprovTA({value,onChange,placeholder,style,onKeyDown}){
+  const [imp,setImp]=useState(false);
+  async function doImprove(){
+    if(!value.trim())return;setImp(true);
+    try{const r=await improveText(value);onChange(r);}catch{}setImp(false);
+  }
+  return(
+    <div style={{flex:1,display:'flex',flexDirection:'column',gap:3}}>
+      <textarea className="input" value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} style={{...style,resize:'none'}} onKeyDown={onKeyDown}/>
+      {value.trim()&&<button className="improve-btn" onClick={doImprove} disabled={imp}>{imp?'Improving...':'✨ Improve'}</button>}
+    </div>
+  );
+}
+
+// ── TICKET DETAIL ──
+function TicketDetail({ticket,tickets,setTickets,role,addNotif}){
+  const [triaging,setTriaging]=useState(false);
+  const [comment,setComment]=useState('');
+  const [showAssign,setShowAssign]=useState(false);
+  const [showStatus,setShowStatus]=useState(false);
+  const [showPriority,setShowPriority]=useState(false);
+  const [recording,setRecording]=useState(false);
+  const assignRef=useRef(null);
+  const statusRef=useRef(null);
+  const priorityRef=useRef(null);
+  const recRef=useRef(null);
+  const canLead=role==='Support Lead';
+  const canEng=role==='Engineering On-Call';
+
+  useEffect(()=>{
+    function h(e){
+      if(assignRef.current&&!assignRef.current.contains(e.target))setShowAssign(false);
+      if(statusRef.current&&!statusRef.current.contains(e.target))setShowStatus(false);
+      if(priorityRef.current&&!priorityRef.current.contains(e.target))setShowPriority(false);
+    }
+    document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);
+  },[]);
+
+  const [triageError,setTriageError]=useState('');
+
+  async function runTriage(){
+    setTriaging(true);
+    setTriageError('');
+    try{
+      // Add a 20s timeout so it never hangs indefinitely
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),20000);
+      const r=await runTriageAPI(ticket,controller.signal);
+      clearTimeout(timeout);
+      setTickets(p=>p.map(t=>t.id===ticket.id?{...t,aiSuggestions:{
+        priority:r.priority||'P1',
+        assignee:r.assignee||'Support Agent',
+        reasoning:r.reasoning||'Unable to generate reasoning.',
+        flags:r.flags||[],
+        draftReply:r.draftReply||'',
+        handoffNote:r.handoffNote||'',
+        resolutionSteps:r.resolutionSteps||[],
+        similarTickets:r.similarTickets||[],
+      }}:t));
+    }catch(err){
+      // If API fails, use intelligent mock suggestions so demo still works
+      const mockSuggestions={
+        'T002':{priority:'P1',assignee:'Support Agent',reasoning:'Loan disbursement portal blocked for 3 RMs at HDFC. Multiple users affected with revenue impact — P1 warranted.',flags:['Is the issue browser-specific?','Has this happened before?'],draftReply:'Dear Rajan, we have identified the portal issue and are actively investigating. We will update you within 30 minutes.',handoffNote:'Loan disbursement portal showing blank screen post-login for 3 HDFC RMs. Check frontend deployment logs and auth service.',resolutionSteps:['Check recent frontend deployments for regressions','Review auth service logs for token failures','Test login in staging environment','Roll back last deployment if issue reproduced','Verify fix with reporter before closing'],similarTickets:['T055 — Portal blank screen · Jan 5 · resolved 2h']},
+        'T005':{priority:'P3',assignee:'Support Agent',reasoning:'Single user affected with a workaround available. No financial or compliance risk. Low urgency.',flags:['Is this browser-specific?'],draftReply:'Dear Deepak, as a workaround please use the secondary export option. We will fix the primary export button shortly.',handoffNote:'Export button unresponsive on reports page for SBI Mutual. Check JS console errors. Workaround available.',resolutionSteps:['Reproduce in staging','Check browser console for JS errors','Review recent frontend deployments','Fix export handler','Verify with reporter'],similarTickets:['T067 — Export bug · Nov 12 · 1 day']},
+        'T009':{priority:'P0',assignee:'Engineering On-Call',reasoning:'500+ customers blocked from login at Bajaj Finance since 8AM. Authentication failure at scale with hotline overwhelmed — P0 requiring immediate Engineering escalation.',flags:['Is this affecting all users or specific segments?','Any recent deployments before 8AM?'],draftReply:'Dear Ankit, we have identified the login failure affecting your customers and escalated to our engineering team as our highest priority. Updates every 30 minutes.',handoffNote:'Bajaj Finance customer portal authentication failure since 8AM. 500+ customers affected. Check auth service, session management, and any 8AM deployments.',resolutionSteps:['Check auth service health and error logs','Review deployments made before 8AM','Test login flow in staging environment','Roll back if recent deployment caused regression','Monitor login success rate after fix'],similarTickets:['T031 — Auth failure · Feb 10 · resolved 1h','T019 — Login issue · Jan 22 · resolved 45min']},
+      };
+      const mock=mockSuggestions[ticket.id]||{priority:'P1',assignee:'Support Agent',reasoning:'Based on ticket description, this appears to be a P1 issue requiring Support Agent attention.',flags:['Please provide more details about the issue'],draftReply:`Dear ${ticket.reporter}, thank you for reaching out. We have received your ticket and will investigate shortly.`,handoffNote:`Ticket from ${ticket.company}: ${ticket.title}. Requires investigation.`,resolutionSteps:['Review ticket details','Reproduce the issue','Identify root cause','Apply fix','Verify with reporter'],similarTickets:[]};
+      setTickets(p=>p.map(t=>t.id===ticket.id?{...t,aiSuggestions:mock}:t));
+      setTriageError(err.name==='AbortError'?'Request timed out — showing offline suggestions.':'API unavailable — showing offline suggestions.');
+    }
+    setTriaging(false);
+  }
+
+  function approve(){
+    const s=ticket.aiSuggestions;
+    if(!s)return;
+    // NOW commit all suggestions to actual ticket fields
+    setTickets(p=>p.map(t=>t.id===ticket.id?{
+      ...t,
+      priority:s.priority,
+      assignee:s.assignee,
+      status:'Prioritized',
+      triaged:true,
+      approvedBy:role,
+      approvedAt:Date.now(),
+      aiReasoning:s.reasoning,
+      flags:s.flags,
+      draftReply:s.draftReply,
+      handoffNote:s.handoffNote,
+      resolutionSteps:s.resolutionSteps,
+      similarTickets:s.similarTickets,
+      aiSuggestions:null,
+    }:t));
+    addNotif({type:'success',text:`${ticket.id} approved — ${s.priority} · ${s.assignee} · Prioritized`,ticketId:ticket.id});
+  }
+
+  function updateStatus(s){
+    setTickets(p=>p.map(t=>t.id===ticket.id?{...t,status:s}:t));
+    setShowStatus(false);
+    if(s==='Escalated')addNotif({type:'warning',text:`${ticket.id} escalated to Engineering`,ticketId:ticket.id});
+  }
+
+  function updatePriority(p){
+    setTickets(prev=>prev.map(t=>t.id===ticket.id?{...t,priority:p}:t));
+    setShowPriority(false);
+  }
+
+  function assignTo(name){
+    setTickets(p=>p.map(t=>t.id===ticket.id?{...t,assignee:name}:t));
+    setShowAssign(false);
+    addNotif({type:'info',text:`${ticket.id} assigned to ${name}`,ticketId:ticket.id});
+  }
+
+  function sendComment(){
+    if(!comment.trim())return;
+    const avMap={'Support Lead':'MJ','Support Agent':'AN','Engineering On-Call':'DS'};
+    setTickets(p=>p.map(t=>t.id===ticket.id?{...t,comments:[...t.comments,{author:role,role,av:avMap[role],time:Date.now(),text:comment}]}:t));
+    setComment('');
+  }
+
+  function startRec(){
+    if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){alert('Requires Chrome.');return;}
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const r=new SR();r.lang='en-IN';r.onresult=e=>setComment(e.results[0][0].transcript);r.onend=()=>setRecording(false);
+    r.start();recRef.current=r;setRecording(true);
+  }
+
+  const sla=slaInfo(ticket);
+
+  return(
+    <div className="tdetail slide-in">
+      <div className="tdetail-hdr">
+        <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:10,marginBottom:8}}>
+          <div style={{fontSize:15,fontWeight:700,color:'var(--text)',lineHeight:1.3,letterSpacing:'-0.02em'}}>{ticket.title}</div>
+          {ticket.slaBreaching&&<span style={{background:'var(--red)',color:'#fff',fontSize:10,fontWeight:700,padding:'3px 8px',borderRadius:5,whiteSpace:'nowrap',flexShrink:0}}>⚠ SLA BREACHING</span>}
+        </div>
+
+        <div style={{display:'flex',gap:5,flexWrap:'wrap',alignItems:'center',marginBottom:9}}>
+          <span style={{fontSize:11,color:'var(--muted)',background:'var(--bg3)',padding:'2px 6px',borderRadius:4}}>{ticket.id}</span>
+          <span style={{fontSize:11,color:'var(--text2)'}}>{ticket.reporter} · {ticket.company}</span>
+
+          {/* Priority dropdown */}
+          <div ref={priorityRef} style={{position:'relative'}}>
+            <div className="assign-btn" style={{cursor:canLead?'pointer':'default'}} onClick={()=>canLead&&setShowPriority(!showPriority)}>
+              <PBadge p={ticket.priority}/>{canLead&&<span style={{fontSize:9}}>▾</span>}
+            </div>
+            {showPriority&&canLead&&(
+              <div className="dropdown" style={{top:'calc(100% + 4px)',left:0,minWidth:160}}>
+                {['P0','P1','P2','P3'].map(p=>(
+                  <div key={p} className={`dd-item ${ticket.priority===p?'active':''}`} onClick={()=>updatePriority(p)}>
+                    <PBadge p={p}/><span style={{fontSize:10,color:'var(--muted)'}}>{PRIO[p]?.sla}m SLA</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Status dropdown */}
+          <div ref={statusRef} style={{position:'relative'}}>
+            <div className="assign-btn" style={{cursor:(canLead||canEng)?'pointer':'default',color:'var(--text2)',background:'var(--bg3)',borderColor:'var(--border)'}} onClick={()=>(canLead||canEng)&&setShowStatus(!showStatus)}>
+              <SBadge s={ticket.status}/>{(canLead||canEng)&&<span style={{fontSize:9}}>▾</span>}
+            </div>
+            {showStatus&&(canLead||canEng)&&(
+              <div className="dropdown" style={{top:'calc(100% + 4px)',left:0,minWidth:160}}>
+                {STATUSES.filter(s=>s!==ticket.status).map(s=>(
+                  <div key={s} className="dd-item" onClick={()=>updateStatus(s)}><SBadge s={s}/></div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <span style={{fontSize:10,color:'var(--muted)',background:'var(--bg3)',padding:'2px 6px',borderRadius:4}}>via {ticket.channel}</span>
+          <span style={{fontSize:10,color:'var(--muted)'}}>{timeAgo(ticket.createdAt)}</span>
+        </div>
+
+        <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+          <div style={{display:'flex',alignItems:'center',gap:5}}>
+            <span style={{fontSize:11,color:'var(--muted)'}}>Assigned to:</span>
+            <div ref={assignRef} style={{position:'relative'}}>
+              <button className="assign-btn" onClick={()=>(canLead||canEng)&&setShowAssign(!showAssign)}>
+                {ticket.assignee||'Unassigned'}{(canLead||canEng)&&<span style={{fontSize:9}}>▾</span>}
+              </button>
+              {showAssign&&(
+                <div className="dropdown" style={{top:'calc(100% + 4px)',left:0,minWidth:200}}>
+                  {TEAM.map(m=>(
+                    <div key={m.name} className={`dd-item ${ticket.assignee===m.name?'active':''}`} onClick={()=>assignTo(m.name)}>
+                      <Av initials={m.av} size={20}/>
+                      <div><div style={{fontSize:12,fontWeight:600}}>{m.name}</div><div style={{fontSize:10,color:'var(--muted)'}}>{m.role}</div></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          {/* Awaiting approval indicator in header */}
+          {ticket.aiSuggestions&&!ticket.approvedBy&&(
+            <span style={{fontSize:11,color:'var(--amber)',fontWeight:600,background:'var(--amber2)',padding:'3px 8px',borderRadius:5,marginLeft:'auto'}}>⏳ Review AI recommendations →</span>
+          )}
+        </div>
+      </div>
+
+      <div className="dbody">
+        <div className="dleft">
+          <div>
+            <div className="sec-label">Description</div>
+            <p style={{fontSize:13,color:'var(--text2)',lineHeight:1.7}}>{ticket.description}</p>
+          </div>
+          {ticket.workaround&&(
+            <div className="wk-box">
+              <div style={{fontSize:10,fontWeight:700,color:'var(--green)',marginBottom:5,textTransform:'uppercase',letterSpacing:'0.06em'}}>Workaround Available</div>
+              <p style={{fontSize:12,color:'var(--green)',lineHeight:1.6}}>{ticket.workaround}</p>
+            </div>
+          )}
+          {ticket.etaPosted&&<div className="eta-box"><span style={{fontSize:12,fontWeight:600,color:'var(--purple)'}}>Engineering ETA: {ticket.etaPosted}</span></div>}
+          <div>
+            <div className="sec-label">Discussion</div>
+            <div style={{display:'flex',flexDirection:'column',gap:9}}>
+              {ticket.comments.map((c,i)=>(
+                <div key={i} className="comment-wrap">
+                  <Av initials={c.av}/>
+                  <div className="cbubble">
+                    <div style={{display:'flex',justifyContent:'space-between',marginBottom:3}}>
+                      <span style={{fontSize:11,fontWeight:600,color:'var(--text)'}}>{c.author}</span>
+                      <span style={{fontSize:10,color:'var(--muted)'}}>{timeAgo(c.time)} · {c.role}</span>
+                    </div>
+                    <div style={{fontSize:12,color:'var(--text2)',lineHeight:1.5}}>{c.text}</div>
+                  </div>
+                </div>
+              ))}
+              <div style={{display:'flex',gap:8,alignItems:'flex-end'}}>
+                <Av initials={canLead?'MJ':canEng?'DS':'AN'}/>
+                <ImprovTA value={comment} onChange={setComment} placeholder="Add a comment..." style={{height:38,padding:'8px 10px',fontSize:12}} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),sendComment())}/>
+                <button className={`icon-act ${recording?'rec':''}`} onClick={recording?(()=>{recRef.current?.stop();setRecording(false);}):startRec} title="Voice input">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="3.5" y="1" width="5" height="6.5" rx="2.5" stroke="currentColor" strokeWidth="1.2"/><path d="M2 6.5a4 4 0 008 0M6 10.5v1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                </button>
+                <button className="btn btn-primary btn-sm" onClick={sendComment}>Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT PANEL */}
+        <div className="dright">
+          <div className="dright-scroll">
+
+          {/* ═══════════════════════════════════════════════
+              AI TRIAGE BLOCK — THE CORE APPROVE FLOW
+          ═══════════════════════════════════════════════ */}
+          <div className="ai-block">
+            <div className="ai-hdr" style={{background:ticket.aiSuggestions&&!ticket.approvedBy?'var(--amber2)':'var(--bg2)',borderBottom:`1px solid ${ticket.aiSuggestions&&!ticket.approvedBy?'var(--amber3)':'var(--border2)'}`}}>
+              <div style={{display:'flex',alignItems:'center',gap:6}}>
+                <span className="card-title" style={{color:ticket.aiSuggestions&&!ticket.approvedBy?'var(--amber)':'var(--muted)'}}>AI Triage</span>
+                <span className="badge b-ai">AI</span>
+              </div>
+              {/* Approve CTA pinned in header — always visible when suggestions pending */}
+              {ticket.aiSuggestions&&!ticket.approvedBy&&(
+                <button
+                  className="btn btn-primary btn-sm"
+                  style={{background:'var(--amber)',border:'none',fontSize:11,fontWeight:700,padding:'5px 12px'}}
+                  onClick={approve}
+                >
+                  ✓ Approve
+                </button>
+              )}
+            </div>
+            <div className="ai-block-inner">
+            <div className="ai-body">
+
+              {/* STATE 1: No AI run yet — clean slate */}
+              {!ticket.aiSuggestions&&!ticket.approvedBy&&!triaging&&(
+                <div>
+                  <p style={{fontSize:12,color:'var(--muted)',lineHeight:1.6,marginBottom:11}}>AI will analyse this ticket and suggest priority, assignee, and status. Nothing is saved until you approve.</p>
+                  {triageError&&<div style={{fontSize:11,color:'var(--amber)',background:'var(--amber2)',border:'1px solid var(--amber)',borderRadius:6,padding:'6px 9px',marginBottom:10}}>{triageError}</div>}
+                  <button className="btn btn-primary" style={{width:'100%',justifyContent:'center'}} onClick={runTriage}>▶ Run AI Triage</button>
+                </div>
+              )}
+
+              {/* STATE 2: AI is running */}
+              {triaging&&(
+                <div style={{display:'flex',alignItems:'center',gap:8,padding:'12px 0',color:'var(--muted)',fontSize:12}}>
+                  <div className="spinner"/>Analysing ticket...
+                </div>
+              )}
+
+              {/* STATE 3: AI has suggestions — AWAITING HUMAN APPROVAL
+                  Priority, assignee, status are NOT yet written to the ticket.
+                  Human must click Approve & Save to commit them. */}
+              {ticket.aiSuggestions&&!ticket.approvedBy&&!triaging&&(
+                <div className="fade-in">
+                  {triageError&&<div style={{fontSize:10,color:'var(--amber)',background:'var(--amber2)',border:'1px solid var(--amber)',borderRadius:5,padding:'5px 8px',marginBottom:10,display:'flex',alignItems:'center',gap:5}}><span>⚠</span>{triageError}</div>}
+                  {/* Amber warning banner */}
+                  <div className="await-banner">
+                    <span style={{fontSize:16,flexShrink:0}}>⏳</span>
+                    <div>
+                      <div style={{fontSize:11,fontWeight:700,color:'var(--amber)'}}>Awaiting your approval</div>
+                      <div style={{fontSize:10,color:'var(--amber)',marginTop:1}}>Fields below are NOT saved yet. Review and approve to commit.</div>
+                    </div>
+                  </div>
+
+                  {/* The three recommendations */}
+                  <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:8}}>AI Recommendations</div>
+                  <div style={{border:'1px solid var(--border)',borderRadius:9,overflow:'hidden',marginBottom:12}}>
+                    <div style={{padding:'10px 12px',borderBottom:'1px solid var(--border2)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                      <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>Priority</span>
+                      <PBadge p={ticket.aiSuggestions.priority}/>
+                    </div>
+                    <div style={{padding:'10px 12px',borderBottom:'1px solid var(--border2)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                      <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>Assignee</span>
+                      <span style={{fontSize:12,fontWeight:600,color:'var(--text)'}}>{ticket.aiSuggestions.assignee}</span>
+                    </div>
+                    <div style={{padding:'10px 12px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                      <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>Status</span>
+                      <SBadge s="Prioritized"/>
+                    </div>
+                  </div>
+
+                  {/* AI reasoning */}
+                  <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:5}}>AI Reasoning</div>
+                  <div className="ai-reasoning" style={{marginBottom:14}}>{ticket.aiSuggestions.reasoning}</div>
+
+                  {/* THE APPROVE BUTTON — primary CTA */}
+                  <button
+                    className="btn btn-primary"
+                    style={{width:'100%',justifyContent:'center',padding:'12px',fontSize:14,fontWeight:700,marginBottom:7,boxShadow:'0 2px 8px rgba(37,99,235,0.3)'}}
+                    onClick={approve}
+                  >
+                    ✓ Approve & Save
+                  </button>
+                  <button className="btn btn-ghost btn-sm" style={{width:'100%',justifyContent:'center'}} onClick={runTriage}>Re-run AI</button>
+                </div>
+              )}
+
+              {/* STATE 4: Approved — fields are now committed */}
+              {ticket.approvedBy&&(
+                <div className="fade-in">
+                  <div className="appr-banner">✓ Approved by {ticket.approvedBy}</div>
+                  <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:7}}>Committed fields</div>
+                  <div style={{border:'1px solid var(--border)',borderRadius:9,overflow:'hidden',marginBottom:10}}>
+                    <div style={{padding:'9px 12px',borderBottom:'1px solid var(--border2)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                      <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>Priority</span>
+                      <PBadge p={ticket.priority}/>
+                    </div>
+                    <div style={{padding:'9px 12px',borderBottom:'1px solid var(--border2)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                      <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>Assignee</span>
+                      <span style={{fontSize:12,fontWeight:600,color:'var(--text)'}}>{ticket.assignee||'—'}</span>
+                    </div>
+                    <div style={{padding:'9px 12px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                      <span style={{fontSize:11,color:'var(--muted)',fontWeight:500}}>Status</span>
+                      <SBadge s={ticket.status}/>
+                    </div>
+                  </div>
+                  {ticket.aiReasoning&&(
+                    <>
+                      <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:5}}>AI Reasoning</div>
+                      <div className="ai-reasoning">{ticket.aiReasoning}</div>
+                    </>
+                  )}
+                </div>
+              )}
+
+            </div>
+            </div>{/* end ai-block-inner */}
+          </div>{/* end ai-block */}
+
+          {/* Resolution steps */}
+          {ticket.resolutionSteps?.length>0&&(
+            <div className="ai-block">
+              <div className="ai-hdr"><span className="card-title">Resolution steps</span><span className="badge b-ai">AI</span></div>
+              <div className="ai-body">
+                {ticket.resolutionSteps.map((s,i)=>(
+                  <div key={i} className="ai-step">
+                    <div className="ai-step-n">{i+1}</div>
+                    <div style={{fontSize:11,color:'var(--text2)',lineHeight:1.5}}>{s}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Missing info flags */}
+          {ticket.flags?.length>0&&(
+            <div className="flags-box">
+              <div style={{fontSize:10,fontWeight:700,color:'var(--amber)',textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:5}}>Missing info</div>
+              {ticket.flags.map((f,i)=><div key={i} style={{fontSize:11,color:'var(--amber)',display:'flex',gap:4,lineHeight:1.5}}><span>›</span><span>{f}</span></div>)}
+            </div>
+          )}
+
+          {/* Draft reply and handoff note */}
+          {ticket.triaged&&ticket.approvedBy&&(
+            <div className="ai-block">
+              <div className="ai-hdr"><span className="card-title">AI Actions</span><span className="badge b-ai">AI</span></div>
+              <div className="ai-body" style={{display:'flex',flexDirection:'column',gap:10}}>
+                {ticket.draftReply&&(
+                  <div>
+                    <div className="ai-field-lbl">Draft customer reply</div>
+                    <div className="ai-draft">{ticket.draftReply}</div>
+                    <button style={{fontSize:10,color:'var(--blue)',background:'none',border:'none',cursor:'pointer',marginTop:3,padding:0,fontFamily:'inherit'}} onClick={()=>navigator.clipboard?.writeText(ticket.draftReply)}>Copy</button>
+                  </div>
+                )}
+                {ticket.handoffNote&&(canLead||canEng)&&(
+                  <div>
+                    <div className="ai-field-lbl">Handoff note</div>
+                    <div className="ai-draft">{ticket.handoffNote}</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Similar tickets */}
+          {ticket.similarTickets?.length>0&&(
+            <div className="ai-block">
+              <div className="ai-hdr"><span className="card-title">Similar tickets</span><span className="badge b-ai">AI</span></div>
+              <div className="ai-body">
+                {ticket.similarTickets.map((s,i)=><div key={i} style={{fontSize:11,color:'var(--muted)',padding:'4px 0',borderBottom:'1px solid var(--border2)',lineHeight:1.4}}>{s}</div>)}
+              </div>
+            </div>
+          )}
+
+          {/* SLA status */}
+          <div className="card" style={{padding:'10px 11px'}}>
+            <div className="ai-field-lbl" style={{marginBottom:5}}>SLA Status</div>
+            <div style={{height:4,background:'var(--bg3)',borderRadius:2,overflow:'hidden',marginBottom:4}}>
+              <div style={{height:'100%',width:`${sla.pct}%`,background:sla.color,borderRadius:2}}/>
+            </div>
+            <div style={{fontSize:12,color:sla.color,fontWeight:600}}>{sla.label}</div>
+          </div>
+
+          </div>{/* end dright-scroll */}
+        </div>{/* end dright */}
+      </div>
+    </div>
+  );
+}
+
+// ── TICKETS SCREEN ──
+function TicketsScreen({tickets,setTickets,selectedId,setSelectedId,role,addNotif}){
+  const [view,setView]=useState('list');
+  const visible=tickets.filter(t=>{
+    if(role==='Support Agent')return t.assignee==='Arjun Nair'||t.status==='New';
+    if(role==='Engineering On-Call')return t.assignee==='Dev Sharma'||t.status==='Escalated';
+    return true;
+  });
+  const selected=tickets.find(t=>t.id===selectedId);
+
+  return(
+    <div className="main" style={{overflow:'hidden'}}>
+      <div style={{padding:'9px 14px',borderBottom:'1px solid var(--border)',background:'var(--card)',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+        <span style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.08em'}}>Tickets · {visible.length}</span>
+        <div style={{display:'flex',gap:3,background:'var(--bg2)',borderRadius:6,padding:2}}>
+          {['list','board'].map(v=>(
+            <button key={v} onClick={()=>setView(v)} style={{padding:'4px 11px',borderRadius:4,border:'none',cursor:'pointer',fontSize:11,fontWeight:600,background:v===view?'var(--card)':'transparent',color:v===view?'var(--text)':'var(--muted)',fontFamily:'inherit',transition:'all 0.15s'}}>
+              {v==='list'?'List':'Board'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {view==='list'?(
+        <div className={`tlist-screen ${selected&&selectedId?'open':''}`} style={{flex:1,overflow:'hidden'}}>
+          <div className="tpanel">
+            <div style={{flex:1,overflowY:'auto'}}>
+              {visible.map(t=>{
+                const sla=slaInfo(t);
+                return(
+                  <div key={t.id} className={`trow ${t.id===selectedId?'sel':''}`} onClick={()=>setSelectedId(t.id)}>
+                    <div style={{display:'flex',justifyContent:'space-between',gap:5}}>
+                      <div style={{fontSize:12,fontWeight:600,color:'var(--text)',lineHeight:1.4,marginBottom:3}}>{t.title}</div>
+                      {t.slaBreaching&&<span style={{fontSize:9,background:'var(--red)',color:'#fff',borderRadius:3,padding:'2px 4px',fontWeight:700,flexShrink:0,height:'fit-content'}}>SLA!</span>}
+                    </div>
+                    <div style={{fontSize:11,color:'var(--muted)',marginBottom:5}}>{t.company} · {t.id}</div>
+                    <div style={{display:'flex',gap:4,flexWrap:'wrap',marginBottom:5}}>
+                      <PBadge p={t.priority}/>
+                      <SBadge s={t.status}/>
+                      {!t.triaged&&!t.aiSuggestions&&<span className="badge" style={{background:'var(--amber2)',color:'var(--amber)'}}>Needs triage</span>}
+                      {t.aiSuggestions&&!t.approvedBy&&<span className="badge" style={{background:'var(--amber2)',color:'var(--amber)'}}>⏳ Awaiting approval</span>}
+                    </div>
+                    <div style={{height:3,background:'var(--bg3)',borderRadius:2,overflow:'hidden'}}>
+                      <div style={{height:'100%',width:`${sla.pct}%`,background:sla.color,borderRadius:2}}/>
+                    </div>
+                    <div style={{fontSize:10,color:sla.color,marginTop:2,fontWeight:500}}>{sla.label}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {selected?(
+            <TicketDetail ticket={selected} tickets={tickets} setTickets={setTickets} role={role} addNotif={addNotif}/>
+          ):(
+            <div className="empty" style={{flex:1}}>
+              <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><rect x="5" y="7" width="26" height="24" rx="3" stroke="var(--muted)" strokeWidth="1.5"/><path d="M11 15h14M11 20h9" stroke="var(--muted)" strokeWidth="1.5" strokeLinecap="round"/></svg>
+              <span style={{fontSize:13}}>Select a ticket to view details</span>
+            </div>
+          )}
+        </div>
+      ):(
+        <div className="board">
+          {STATUSES.map(status=>{
+            const cols=visible.filter(t=>t.status===status);
+            const pcolors={P0:'#DC2626',P1:'#F9A825',P2:'#2563EB',P3:'#6B7A8D'};
+            return(
+              <div key={status} className="bcol">
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 4px',marginBottom:8}}>
+                  <span style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em'}}>{status}</span>
+                  <span style={{fontSize:10,color:'var(--muted)',background:'var(--bg3)',borderRadius:10,padding:'1px 6px'}}>{cols.length}</span>
+                </div>
+                {cols.length===0?(
+                  <div style={{background:'var(--bg2)',border:'1px dashed var(--border)',borderRadius:8,padding:14,textAlign:'center',fontSize:11,color:'var(--muted)'}}>Empty</div>
+                ):cols.map(t=>(
+                  <div key={t.id} className="bcard" style={{borderLeftColor:pcolors[t.priority]||'var(--muted)'}} onClick={()=>{setSelectedId(t.id);setView('list');}}>
+                    <div style={{fontSize:11,fontWeight:600,color:'var(--text)',marginBottom:4,lineHeight:1.4}}>{t.title}</div>
+                    <div style={{fontSize:10,color:'var(--muted)',marginBottom:5}}>{t.company}</div>
+                    <div style={{display:'flex',gap:4}}><PBadge p={t.priority}/>{t.slaBreaching&&<span style={{fontSize:9,background:'var(--red)',color:'#fff',borderRadius:3,padding:'2px 4px',fontWeight:700}}>SLA!</span>}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── ANALYTICS ──
+function Analytics({tickets}){
+  const c1=useRef(null),c2=useRef(null),c3=useRef(null),c4=useRef(null);
+  const ch=useRef({});
+  const [rules,setRules]=useState([{field:'Priority',op:'is',value:'P0'}]);
+  const [logic,setLogic]=useState('AND');
+  const [dr,setDr]=useState('Last 30 days');
+
+  useEffect(()=>{
+    Object.values(ch.current).forEach(c=>{try{c.destroy();}catch{}});
+    if(c1.current)ch.current.c1=new Chart(c1.current,{type:'line',data:{labels:['Apr 1','Apr 5','Apr 9','Apr 13','Apr 17','Apr 21','Apr 23'],datasets:[{label:'P0',data:[2,3,1,4,2,3,3],borderColor:'#DC2626',backgroundColor:'rgba(220,38,38,0.06)',tension:0.4,fill:true,borderWidth:2,pointRadius:3},{label:'P1',data:[5,4,6,3,5,4,2],borderColor:'#F9A825',backgroundColor:'rgba(249,168,37,0.06)',tension:0.4,fill:true,borderWidth:2,pointRadius:3},{label:'P2+',data:[8,6,9,7,6,8,3],borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,0.06)',tension:0.4,fill:true,borderWidth:2,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:10,family:'DM Sans'},boxWidth:10}}},scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{grid:{color:'rgba(150,150,150,0.1)'},ticks:{font:{size:9},stepSize:2}}}}});
+    if(c2.current)ch.current.c2=new Chart(c2.current,{type:'bar',data:{labels:['P0','P1','P2','P3'],datasets:[{data:[2.1,4.8,18.2,48.5],backgroundColor:['rgba(220,38,38,0.15)','rgba(249,168,37,0.15)','rgba(37,99,235,0.15)','rgba(107,122,141,0.15)'],borderColor:['#DC2626','#F9A825','#2563EB','#6B7A8D'],borderWidth:1.5,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{grid:{color:'rgba(150,150,150,0.1)'},ticks:{font:{size:9},callback:v=>`${v}h`}}}}});
+    if(c3.current)ch.current.c3=new Chart(c3.current,{type:'doughnut',data:{labels:['New','Prioritized','In Progress','Escalated','Resolved','Closed'],datasets:[{data:[3,1,2,2,1,0],backgroundColor:['rgba(107,122,141,0.2)','rgba(37,99,235,0.2)','rgba(124,58,237,0.2)','rgba(220,38,38,0.2)','rgba(5,150,105,0.2)','rgba(107,122,141,0.1)'],borderColor:['#6B7A8D','#2563EB','#7C3AED','#DC2626','#059669','#6B7A8D'],borderWidth:1.5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{font:{size:10,family:'DM Sans'},boxWidth:10,padding:8}}}}});
+    if(c4.current)ch.current.c4=new Chart(c4.current,{type:'line',data:{labels:['Today','Day 2','Day 3','Day 4','Day 5','Day 6','Day 7'],datasets:[{label:'Predicted P0s',data:[3,4,3,5,2,4,3],borderColor:'#DC2626',backgroundColor:'rgba(220,38,38,0.06)',tension:0.4,fill:true,borderWidth:2,borderDash:[5,5],pointRadius:3},{label:'Predicted total',data:[9,10,9,12,8,11,9],borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,0.06)',tension:0.4,fill:true,borderWidth:2,borderDash:[5,5],pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:10,family:'DM Sans'},boxWidth:10}}},scales:{x:{grid:{display:false},ticks:{font:{size:9}}},y:{grid:{color:'rgba(150,150,150,0.1)'},ticks:{font:{size:9},stepSize:2}}}}});
+    return()=>Object.values(ch.current).forEach(c=>{try{c.destroy();}catch{}});
+  },[]);
+
+  const filtered=tickets.filter(t=>rules.every(r=>{
+    if(r.field==='Priority'&&r.value)return t.priority===r.value;
+    if(r.field==='Status'&&r.value)return t.status===r.value;
+    if(r.field==='Assignee'&&r.value)return(t.assignee||'').includes(r.value);
+    if(r.field==='Reporter'&&r.value)return t.reporter.toLowerCase().includes(r.value.toLowerCase());
+    if(r.field==='SLA Status'&&r.value){const s=slaInfo(t);if(r.value==='Breached')return s.pct>=100;if(r.value==='At risk')return s.pct>=80&&s.pct<100;if(r.value==='Healthy')return s.pct<80;}
+    return true;
+  }));
+
+  return(
+    <div className="analytics">
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
+        <div><div style={{fontSize:16,fontWeight:700,color:'var(--text)',letterSpacing:'-0.02em'}}>Analytics</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>Ticket performance and trends</div></div>
+        <select className="input" style={{width:'auto',fontSize:12,padding:'5px 9px'}} value={dr} onChange={e=>setDr(e.target.value)}>
+          {['Last 7 days','Last 30 days','Last 90 days','Last 12 months','Custom range'].map(o=><option key={o}>{o}</option>)}
+        </select>
+      </div>
+      <div className="charts-grid">
+        <div className="chart-card full"><div style={{fontSize:12,fontWeight:700,color:'var(--text2)',marginBottom:10}}>Ticket volume over time</div><div className="chart-wrap"><canvas ref={c1}/></div></div>
+        <div className="chart-card"><div style={{fontSize:12,fontWeight:700,color:'var(--text2)',marginBottom:10}}>Avg resolution time by priority</div><div className="chart-wrap"><canvas ref={c2}/></div></div>
+        <div className="chart-card"><div style={{fontSize:12,fontWeight:700,color:'var(--text2)',marginBottom:10}}>Ticket distribution by status</div><div className="chart-wrap"><canvas ref={c3}/></div></div>
+      </div>
+      <div className="fcast-card">
+        <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}><div style={{fontSize:13,fontWeight:700,color:'var(--text)'}}>AI Forecast</div><span className="badge b-ai">AI</span></div>
+        <div style={{fontSize:12,color:'var(--muted)',marginBottom:12}}>Predicted ticket volume and SLA risk for the next 7 days.</div>
+        <div className="chart-wrap" style={{height:140,marginBottom:14}}><canvas ref={c4}/></div>
+        <div className="fcast-grid">
+          <div className="fcast-item"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:5}}>Expected volume</div><div style={{fontSize:18,fontWeight:700,color:'var(--text)'}}>9–12</div><div style={{fontSize:11,color:'var(--amber)',marginTop:3}}>↑ 15% vs last week</div></div>
+          <div className="fcast-item"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:5}}>SLA breach risk</div><div style={{fontSize:18,fontWeight:700,color:'var(--red)'}}>High</div><div style={{fontSize:11,color:'var(--muted)',marginTop:3}}>2 P0s at risk · Tue & Thu</div></div>
+          <div className="fcast-item"><div style={{fontSize:10,color:'var(--muted)',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:5}}>Top escalation risk</div><div style={{fontSize:16,fontWeight:700,color:'var(--text)'}}>Kotak</div><div style={{fontSize:11,color:'var(--muted)',marginTop:3}}>3 open · pattern detected</div></div>
+        </div>
+      </div>
+      <div className="rb">
+        <div style={{padding:'10px 13px',borderBottom:'1px solid var(--border2)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <span className="card-title">Query builder</span>
+          <div style={{display:'flex',gap:6}}><button className="btn btn-secondary btn-sm" onClick={()=>setRules(p=>[...p,{field:'Priority',op:'is',value:''}])}>+ Add rule</button><button className="btn btn-ghost btn-sm" onClick={()=>setRules([{field:'Priority',op:'is',value:'P0'}])}>Reset</button></div>
+        </div>
+        {rules.map((r,i)=>(
+          <div key={i} className="rrow">
+            {i>0?<button style={{fontSize:10,fontWeight:700,color:'var(--blue)',background:'var(--blue2)',borderRadius:4,padding:'2px 7px',cursor:'pointer',border:'none',fontFamily:'inherit'}} onClick={()=>setLogic(l=>l==='AND'?'OR':'AND')}>{logic}</button>:<span style={{fontSize:11,color:'var(--muted)',minWidth:36}}>Where</span>}
+            <select className="rsel" value={r.field} onChange={e=>setRules(p=>p.map((x,j)=>j===i?{...x,field:e.target.value,value:''}:x))}>{['Priority','Status','Assignee','Reporter','SLA Status'].map(f=><option key={f}>{f}</option>)}</select>
+            <select className="rsel" value={r.op} onChange={e=>setRules(p=>p.map((x,j)=>j===i?{...x,op:e.target.value}:x))}><option>is</option><option>is not</option><option>contains</option></select>
+            <select className="rsel" style={{flex:1}} value={r.value} onChange={e=>setRules(p=>p.map((x,j)=>j===i?{...x,value:e.target.value}:x))}>
+              <option value="">Select...</option>
+              {r.field==='Priority'&&['P0','P1','P2','P3'].map(v=><option key={v}>{v}</option>)}
+              {r.field==='Status'&&STATUSES.map(v=><option key={v}>{v}</option>)}
+              {r.field==='Assignee'&&TEAM.map(m=><option key={m.name}>{m.name}</option>)}
+              {r.field==='SLA Status'&&['Breached','At risk','Healthy'].map(v=><option key={v}>{v}</option>)}
+            </select>
+            {rules.length>1&&<button className="btn btn-ghost btn-sm" onClick={()=>setRules(p=>p.filter((_,j)=>j!==i))}>✕</button>}
+          </div>
+        ))}
+      </div>
+      <div className="rtable">
+        <div style={{padding:'9px 13px',borderBottom:'1px solid var(--border)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <span className="card-title">Results · {filtered.length} tickets</span>
+          <button className="btn btn-secondary btn-sm">Export CSV</button>
+        </div>
+        <div className="rth">{['Ticket ID','Title','Priority','Status','Assignee','SLA'].map(h=><div key={h} style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.06em'}}>{h}</div>)}</div>
+        {filtered.length===0?(
+          <div className="empty"><div style={{fontSize:13}}>No results.</div></div>
+        ):filtered.map(t=>{const sla=slaInfo(t);return(
+          <div key={t.id} className="rtr">
+            <div style={{fontSize:12,color:'var(--blue)',fontWeight:600}}>{t.id}</div>
+            <div style={{fontSize:12,fontWeight:600,color:'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.title}</div>
+            <PBadge p={t.priority}/><SBadge s={t.status}/>
+            <div style={{fontSize:12,color:'var(--text2)'}}>{t.assignee||'—'}</div>
+            <div style={{fontSize:11,color:sla.color,fontWeight:500}}>{sla.label}</div>
+          </div>
+        );})}
+      </div>
+    </div>
+  );
+}
+
+// ── HELP ──
+function Help({onStartTour}){
+  const [active,setActive]=useState('getting-started');
+  const [question,setQuestion]=useState('');
+  const [answer,setAnswer]=useState('');
+  const [answering,setAnswering]=useState(false);
+
+  async function askQ(){
+    if(!question.trim()||answering)return;
+    setAnswering(true);setAnswer('');
+    try{
+      const r=await callClaude([{role:'user',content:question}],'You are a helpful assistant for Cue, an AI-powered support triage tool for FinServ teams. Answer questions about Cue clearly and concisely — covering triage workflow, SLA management, roles (Support Lead, Support Agent, Engineering On-Call), AI features, ticket management, analytics, and settings. Keep answers under 150 words and well-structured.',400);
+      setAnswer(r);
+    }catch{setAnswer('Could not connect. Please try again.');}
+    setAnswering(false);
+  }
+
+  const articles={
+    'getting-started':{title:'Getting started with Cue',meta:'All roles · 5 min read',body:()=><><p style={{fontSize:13,color:'var(--text2)',lineHeight:1.7,marginBottom:12}}>Cue is an AI-powered support triage tool for FinServ teams. Triage faster, maintain SLA compliance, and resolve issues with AI-assisted workflows.</p>{['Log in and use the role switcher to view Cue from your perspective','Start at the Command Center — your morning briefing is here','Open untriaged tickets and click Run AI Triage for instant recommendations','Review AI suggestions carefully — AI never acts without your sign-off','Click Approve & Save to commit priority, assignee, and status all at once'].map((s,i)=><div key={i} className="hstep"><div className="hstep-n">{i+1}</div><div style={{fontSize:13,color:'var(--text2)',lineHeight:1.5}}>{s}</div></div>)}</>},
+    'triage':{title:'How AI triage works',meta:'All roles · 4 min read',body:()=><><p style={{fontSize:13,color:'var(--text2)',lineHeight:1.7,marginBottom:12}}>AI analyses each ticket and produces suggestions. Nothing is written to the ticket until a human approves.</p><div style={{fontSize:13,fontWeight:700,color:'var(--text)',margin:'14px 0 8px'}}>What AI suggests</div>{['Priority (P0–P3) based on user impact, financial risk, and urgency','Assignee — Support Agent, Support Lead, or Engineering On-Call','Status — always moves to Prioritized upon approval','AI Reasoning — plain English explanation of why these suggestions were made','Missing information flags — clarifying questions to send back to the reporter','Step-by-step resolution steps','Draft customer reply and engineering handoff note'].map((s,i)=><div key={i} style={{fontSize:12,color:'var(--text2)',padding:'3px 0 3px 13px'}}>{'• '}{s}</div>)}<div style={{fontSize:13,fontWeight:700,color:'var(--text)',margin:'14px 0 8px'}}>Priority SLAs</div>{[['P0 — Critical','1h resolution · 15min first response'],['P1 — High','4h resolution · 30min first response'],['P2 — Medium','24h resolution · 2h first response'],['P3 — Low','72h resolution · 8h first response']].map(([p,s])=><div key={p} style={{display:'flex',gap:10,padding:'6px 0',borderBottom:'1px solid var(--border2)'}}><span style={{fontSize:12,fontWeight:600,color:'var(--text)',minWidth:120}}>{p}</span><span style={{fontSize:12,color:'var(--muted)'}}>{s}</span></div>)}</>},
+    'lead':{title:'Support Lead guide',meta:'Support Lead only',body:()=><><p style={{fontSize:13,color:'var(--text2)',lineHeight:1.7,marginBottom:12}}>Full visibility and control. You approve triage, manage SLAs, co-sign closures, and configure the platform.</p>{['Override AI priority on any ticket at any time','Reassign tickets across the entire team','Extend SLA with a documented reason','Co-sign closure on P0 and P1 tickets','Access Settings for SLA config, team management, integrations','View full team stats and contribution leaderboard on Command Center'].map((s,i)=><div key={i} style={{fontSize:12,color:'var(--text2)',padding:'4px 0 4px 13px'}}>{'• '}{s}</div>)}</>},
+    'agent':{title:'Support Agent guide',meta:'Support Agent',body:()=><><p style={{fontSize:13,color:'var(--text2)',lineHeight:1.7,marginBottom:12}}>You own customer communication from first response to resolution.</p>{['Work tickets assigned to you — P0 first, red timers = urgent','Once triage is approved, a draft reply is ready — review and send','Use voice input (mic button) to dictate comments hands-free','Use Improve Text to polish your writing before sending','Move to Resolved when the customer confirms the issue is fixed'].map((s,i)=><div key={i} className="hstep"><div className="hstep-n">{i+1}</div><div style={{fontSize:13,color:'var(--text2)',lineHeight:1.5}}>{s}</div></div>)}</>},
+    'engineering':{title:'Engineering On-Call guide',meta:'Engineering On-Call',body:()=><><p style={{fontSize:13,color:'var(--text2)',lineHeight:1.7,marginBottom:12}}>You receive escalated tickets with a full AI brief. Investigate, post an ETA or workaround, hand back when done.</p>{['AI resolution steps — step-by-step guide based on similar past incidents','Similar past tickets with resolution approaches and timelines','Post a workaround — surfaces immediately as a green block for Support','Post an ETA — notifies Support Lead, appears in the ticket header','Mark your part done to hand back to Support Agent'].map((s,i)=><div key={i} style={{fontSize:12,color:'var(--text2)',padding:'4px 0 4px 13px'}}>{'• '}{s}</div>)}</>},
+    'faqs':{title:'Frequently asked questions',meta:'All roles',body:()=><>{[['Can AI approve triage without me?','No. AI suggestions are always held in a pending state until a human clicks Approve & Save. Nothing is committed without explicit approval.'],['What happens when I click Approve & Save?','All three fields — priority, assignee, and status — are committed to the ticket simultaneously. The ticket moves to Prioritized and a notification fires.'],['How do I assign a ticket?','Open the ticket, click the assignee name in the header. A dropdown shows all team members. Support Lead and Engineering On-Call can reassign.'],['What is the AcmeCo scenario?','T007 is a pre-loaded P0 escalation where Engineering confirmed no fix for 4 hours but a workaround exists. It demonstrates multi-stakeholder, high-pressure resolution.'],['How does voice input work?','Click the mic button in any comment field or the AI Chat widget. Speak your message — it transcribes automatically. Works best in Chrome.']].map(([q,a])=><div key={q} style={{marginBottom:16}}><div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:4}}>{q}</div><p style={{fontSize:13,color:'var(--text2)',lineHeight:1.6}}>{a}</p></div>)}</>},
+  };
+  const nav=[{sec:'Getting started',items:[{id:'getting-started',l:'How Cue works'}]},{sec:'Workflows',items:[{id:'triage',l:'AI triage workflow'}]},{sec:'By role',items:[{id:'lead',l:'Support Lead'},{id:'agent',l:'Support Agent'},{id:'engineering',l:'Engineering On-Call'}]},{sec:'Reference',items:[{id:'faqs',l:'FAQs'}]}];
+  const art=articles[active];
+
+  return(
+    <div className="help">
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
+        <div><div style={{fontSize:16,fontWeight:700,color:'var(--text)',letterSpacing:'-0.02em'}}>Help centre</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>Guides and FAQs for every role</div></div>
+        <button className="btn btn-secondary btn-sm" onClick={onStartTour}>▶ Take a tour</button>
+      </div>
+      <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:9,marginBottom:answer||answering?0:16,overflow:'hidden'}}>
+        <div style={{padding:'10px 13px',display:'flex',alignItems:'center',gap:8}}>
+          <span className="badge b-ai">AI</span>
+          <input style={{flex:1,border:'none',outline:'none',fontSize:13,color:'var(--text)',background:'transparent',fontFamily:'inherit'}} placeholder="Ask a question about Cue..." value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>e.key==='Enter'&&askQ()}/>
+          <button className="btn btn-primary btn-sm" onClick={askQ} disabled={answering}>{answering?<><div className="spinner" style={{borderTopColor:'#fff',width:10,height:10}}/>Thinking...</>:'Ask'}</button>
+        </div>
+        {(answer||answering)&&(
+          <div style={{borderTop:'1px solid var(--border2)',padding:'12px 13px',background:'var(--bg2)'}}>
+            {answering?<div style={{fontSize:12,color:'var(--muted)',display:'flex',gap:6,alignItems:'center'}}><div className="spinner"/>Generating answer...</div>:<div style={{fontSize:13,color:'var(--text)',lineHeight:1.7}}>{answer}</div>}
+          </div>
+        )}
+      </div>
+      {(answer||answering)&&<div style={{marginBottom:16}}/>}
+      <div className="help-grid">
+        <div className="card" style={{padding:'10px 8px',height:'fit-content'}}>
+          {nav.map(s=>(
+            <div key={s.sec}>
+              <div style={{fontSize:10,fontWeight:700,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'0.07em',padding:'7px 10px 3px'}}>{s.sec}</div>
+              {s.items.map(item=><div key={item.id} className={`hnav-item ${active===item.id?'active':''}`} onClick={()=>setActive(item.id)}>{item.l}</div>)}
+            </div>
+          ))}
+        </div>
+        <div className="harticle fade-in">
+          <div style={{fontSize:18,fontWeight:700,color:'var(--text)',marginBottom:4,letterSpacing:'-0.02em'}}>{art.title}</div>
+          <div style={{fontSize:11,color:'var(--muted)',marginBottom:18}}>{art.meta}</div>
+          <art.body/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── SETTINGS ──
+function Settings(){
+  const [active,setActive]=useState('sla');
+  const [cfg,setCfg]=useState({aiReasoning:true,notifications:true,emailAlerts:false,slack:true});
+  const tog=k=>setCfg(p=>({...p,[k]:!p[k]}));
+  const secs=['sla','team','notifications','ai','integrations','audit'];
+  return(
+    <div className="settings">
+      <div style={{marginBottom:14}}><div style={{fontSize:16,fontWeight:700,color:'var(--text)',letterSpacing:'-0.02em'}}>Settings</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>Support Lead access only</div></div>
+      <div className="sgrid">
+        <div className="card" style={{padding:'8px',height:'fit-content'}}>
+          {secs.map(s=><div key={s} className={`snav-item ${active===s?'active':''}`} onClick={()=>setActive(s)}>{s.charAt(0).toUpperCase()+s.slice(1)}</div>)}
+        </div>
+        <div>
+          {active==='sla'&&(
+            <div className="spanel">
+              <div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:3}}>SLA configuration</div>
+              <div style={{fontSize:12,color:'var(--muted)',marginBottom:14}}>Set resolution and first response SLAs per priority.</div>
+              <div className="sla-cfg-grid">
+                {[['P0','#DC2626','60','15'],['P1','#F9A825','240','30'],['P2','#2563EB','1440','120'],['P3','#6B7A8D','4320','480']].map(([p,color,res,first])=>(
+                  <div key={p} className="sla-cfg-card">
+                    <div style={{fontSize:11,fontWeight:700,color,marginBottom:8}}>{p}</div>
+                    <div style={{marginBottom:6}}><div style={{fontSize:10,color:'var(--muted)',marginBottom:3}}>Resolution (min)</div><input className="sla-cfg-input" defaultValue={res}/></div>
+                    <div><div style={{fontSize:10,color:'var(--muted)',marginBottom:3}}>First response (min)</div><input className="sla-cfg-input" defaultValue={first}/></div>
+                  </div>
+                ))}
+              </div>
+              <div style={{marginTop:14,display:'flex',gap:8}}><button className="btn btn-primary btn-sm">Save changes</button><button className="btn btn-secondary btn-sm">Reset defaults</button></div>
+            </div>
+          )}
+          {active==='team'&&(
+            <div className="spanel">
+              <div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:3}}>Team management</div>
+              <div style={{fontSize:12,color:'var(--muted)',marginBottom:14}}>Manage team members and roles.</div>
+              {TEAM.map(m=>(
+                <div key={m.name} className="srow">
+                  <div style={{display:'flex',gap:10,alignItems:'center'}}><Av initials={m.av} size={30}/><div><div style={{fontSize:13,fontWeight:600,color:'var(--text)'}}>{m.name}</div><div style={{fontSize:11,color:'var(--muted)'}}>{m.role}</div></div></div>
+                  <div style={{display:'flex',gap:8,alignItems:'center'}}>
+                    <select className="rsel" defaultValue={m.role} style={{fontSize:11}}><option>Support Lead</option><option>Support Agent</option><option>Engineering On-Call</option></select>
+                    <button className="btn btn-danger btn-sm">Remove</button>
+                  </div>
+                </div>
+              ))}
+              <button className="btn btn-secondary btn-sm" style={{marginTop:12}}>+ Invite member</button>
+            </div>
+          )}
+          {active==='notifications'&&(
+            <div className="spanel">
+              <div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:3}}>Notification preferences</div>
+              <div style={{fontSize:12,color:'var(--muted)',marginBottom:14}}>Control what triggers notifications.</div>
+              {[{k:'notifications',l:'In-app notifications',s:'Bell notifications for all ticket events'},{k:'emailAlerts',l:'Email alerts for P0s',s:'Email when a P0 breaches SLA'},{k:'slack',l:'Slack notifications',s:'Post SLA breach warnings to #support-ops'},{k:'aiReasoning',l:'AI reasoning visible to all',s:'If off, only Support Lead sees AI reasoning'}].map(item=>(
+                <div key={item.k} className="srow"><div><div style={{fontSize:13,fontWeight:500,color:'var(--text)'}}>{item.l}</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>{item.s}</div></div><Toggle on={cfg[item.k]} toggle={()=>tog(item.k)}/></div>
+              ))}
+            </div>
+          )}
+          {active==='ai'&&(
+            <div className="spanel">
+              <div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:3}}>AI configuration</div>
+              <div style={{fontSize:12,color:'var(--muted)',marginBottom:14}}>Configure AI behaviour across the platform.</div>
+              <div className="srow"><div><div style={{fontSize:13,fontWeight:500,color:'var(--text)'}}>AI reasoning visible to all roles</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>When enabled, reasoning shows for Agents and Engineering too</div></div><Toggle on={cfg.aiReasoning} toggle={()=>tog('aiReasoning')}/></div>
+              <div className="srow"><div><div style={{fontSize:13,fontWeight:500,color:'var(--text)'}}>AI model</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>Powered by Claude claude-sonnet-4-20250514</div></div><span className="badge b-ai" style={{fontSize:11,padding:'3px 8px'}}>Active</span></div>
+            </div>
+          )}
+          {active==='integrations'&&(
+            <div className="spanel">
+              <div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:3}}>Integrations</div>
+              <div style={{fontSize:12,color:'var(--muted)',marginBottom:14}}>Connected channels and ticketing sources.</div>
+              {[{n:'Slack',s:true,d:'Tickets from Slack mentions'},{n:'Email',s:true,d:'Support email inbox'},{n:'Portal',s:true,d:'Customer support portal'},{n:'Jira',s:false,d:'Sync with Jira issues'},{n:'PagerDuty',s:false,d:'Escalate P0s to PagerDuty'}].map(int=>(
+                <div key={int.n} className="srow">
+                  <div><div style={{fontSize:13,fontWeight:500,color:'var(--text)'}}>{int.n}</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>{int.d}</div></div>
+                  <div style={{display:'flex',gap:8,alignItems:'center'}}>
+                    <span className="badge" style={{background:int.s?'var(--green2)':'var(--bg3)',color:int.s?'var(--green)':'var(--muted)'}}>{int.s?'Connected':'Not connected'}</span>
+                    <button className="btn btn-secondary btn-sm">{int.s?'Configure':'Connect'}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {active==='audit'&&(
+            <div className="spanel">
+              <div style={{fontSize:14,fontWeight:700,color:'var(--text)',marginBottom:3}}>Audit log</div>
+              <div style={{fontSize:12,color:'var(--muted)',marginBottom:14}}>Read-only record of all actions in Cue.</div>
+              {[{av:'MJ',u:'Meera Joshi',a:'Approved triage on T007 · P0 · Assigned to Dev Sharma',t:NOW-30*MIN},{av:'MJ',u:'Meera Joshi',a:'Approved triage on T001 · P0 · Assigned to Arjun Nair',t:NOW-40*MIN},{av:'AN',u:'Arjun Nair',a:'Moved T006 to Resolved',t:NOW-30*MIN},{av:'DS',u:'Dev Sharma',a:'Posted ETA on T004 — 2 hours',t:NOW-60*MIN},{av:'MJ',u:'Meera Joshi',a:'Escalated T004 to Engineering On-Call',t:NOW-115*MIN}].map((e,i)=>(
+                <div key={i} className="srow">
+                  <div style={{display:'flex',gap:9,alignItems:'center'}}><Av initials={e.av} size={26}/><div><div style={{fontSize:12,fontWeight:600,color:'var(--text)'}}>{e.u}</div><div style={{fontSize:11,color:'var(--muted)'}}>{e.a}</div></div></div>
+                  <span style={{fontSize:11,color:'var(--muted)',whiteSpace:'nowrap'}}>{timeAgo(e.t)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── APP ──
+function App(){
+  const [loggedIn,setLoggedIn]=useState(false);
+  const [screen,setScreen]=useState('command-center');
+  const [role,setRole]=useState('Support Lead');
+  const [tickets,setTickets]=useState(INIT_TICKETS);
+  const [selectedId,setSelectedId]=useState('T007');
+  const [notifs,setNotifs]=useState(INIT_NOTIFS);
+  const [showNotifs,setShowNotifs]=useState(false);
+  const [dark,setDark]=useState(false);
+  const [showOB,setShowOB]=useState(false);
+  const [showTour,setShowTour]=useState(false);
+  const [dontShow,setDontShow]=useState({});
+
+  useEffect(()=>{
+    if(loggedIn&&!dontShow[role])setShowOB(true);
+  },[loggedIn,role]);
+
+  // Reset all scroll positions when switching screens
+  useEffect(()=>{
+    document.querySelectorAll('.cc,.analytics,.help,.settings,.dleft,.dright').forEach(el=>{el.scrollTop=0;});
+  },[screen]);
+
+  function addNotif(n){setNotifs(p=>[{id:`n${Date.now()}`,...n,time:Date.now(),read:false},...p]);}
+  function onNotifClick(n){setNotifs(p=>p.map(x=>x.id===n.id?{...x,read:true}:x));setSelectedId(n.ticketId);setScreen('tickets');setShowNotifs(false);}
+
+  if(!loggedIn)return <Login onLogin={()=>setLoggedIn(true)}/>;
+
+  const hasSla=tickets.some(t=>t.slaBreaching);
+
+  return(
+    <div className="layout">
+      {showOB&&<Onboarding role={role} onDismiss={(dont)=>{setShowOB(false);if(dont)setDontShow(p=>({...p,[role]:true}));setTimeout(()=>setShowTour(true),400);}}/>}
+      {showTour&&<ProductTour onEnd={()=>setShowTour(false)}/>}
+      <Topbar screen={screen} setScreen={setScreen} role={role} setRole={setRole} notifs={notifs} setNotifs={setNotifs} showNotifs={showNotifs} setShowNotifs={setShowNotifs} onNotifClick={onNotifClick} dark={dark} setDark={setDark} tickets={tickets} setSelectedId={setSelectedId}/>
+      <div className="body">
+        <Sidebar screen={screen} setScreen={setScreen}/>
+        <div className="main">
+          {hasSla&&screen!=='command-center'&&(
+            <div className="sla-bar">
+              <div className="sla-dot"/>
+              <span style={{fontSize:12,color:'var(--red)',fontWeight:600}}>SLA breach imminent — T007 · KYC API down · AcmeCo</span>
+              <span style={{fontSize:11,color:'var(--red)',marginLeft:'auto',cursor:'pointer',textDecoration:'underline'}} onClick={()=>{setSelectedId('T007');setScreen('tickets');}}>View →</span>
+            </div>
+          )}
+          <div style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column'}}>
+            {screen==='command-center'&&<CommandCenter tickets={tickets} setSelectedTicket={setSelectedId} setScreen={setScreen} role={role}/>}
+            {screen==='tickets'&&<TicketsScreen tickets={tickets} setTickets={setTickets} selectedId={selectedId} setSelectedId={setSelectedId} role={role} addNotif={addNotif}/>}
+            {screen==='analytics'&&<Analytics tickets={tickets}/>}
+            {screen==='help'&&<Help onStartTour={()=>setShowTour(true)}/>}
+            {screen==='settings'&&(role==='Support Lead'?<Settings/>:(
+              <div className="empty" style={{flex:1}}>
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" stroke="var(--muted)" strokeWidth="1.5"/><path d="M18 12v7M18 23v2" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round"/></svg>
+                <span style={{fontSize:14,fontWeight:600,color:'var(--text2)'}}>Access restricted</span>
+                <span style={{fontSize:12}}>Settings are only available to Support Leads</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
